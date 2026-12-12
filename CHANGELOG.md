@@ -21,6 +21,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **Social Icons no longer draw a border around the whole list when the icons have one** ([#1121](https://github.com/ArtisanPack-UI/visual-editor/issues/1121)). The icon border settings ride on the list as `--ap-social-links-border-*` properties, and the block library's `[style*="border-color"]` / `[style*="border-width"]` rules matched those names, so the list got a 3px solid border in the text colour. The list's own border is now reset in the editor canvas and on the front end. Saved markup is unchanged.
 - **A column with a width no longer collapses its neighbour between 768px and 781px** ([#1122](https://github.com/ArtisanPack-UI/visual-editor/issues/1122)). Columns stop stacking just above the `mobile` breakpoint (#820), but a column's *All sizes* width only applied from WordPress's 782px (#910). In between, the block library's `flex-basis: 100%` stacking rule still held the width-set column at full width in a row that no longer wraps, so the other column shrank to nothing and the page scrolled sideways. The Blade, React and Vue renderers now start the width one pixel above the `mobile` breakpoint (768px by default, or a host's own width), so it still yields to stacking on phones.
 
+### Security
+
+- Development dependencies: `nesbot/carbon` moves from `^3.8.4 <3.12.0` to `^3.15.2`, the first release outside two advisories (PKSA-f7y1-63y2-26n7 / CVE-2026-141398, PKSA-4m8w-st5d-6d84 / CVE-2026-140253). Composer refuses advisory-affected versions, so CI's `composer update` couldn't resolve at all. The old cap guarded against a `plus()` signature clash with Laravel 12.58; current Laravel (12.77) runs the suite cleanly on 3.15.2.
+
 ## [1.21.0] - 2026-11-10
 
 ### Changed
