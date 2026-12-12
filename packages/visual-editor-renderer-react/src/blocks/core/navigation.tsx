@@ -342,6 +342,31 @@ export function NavigationBlock({ attributes, children, slots }: BlockRendererPr
     );
 }
 
+/**
+ * The resolved SVG a navigation link or submenu prints before its label
+ * (#1229), or `''` when it has none. The server resolves the item's
+ * `icon` reference through the icon registry and stamps the markup on
+ * `_resolvedIconSvg` (`NavigationIconResolver::stampTree()`); only a value
+ * that is an `<svg>` element is used. Mirrors the Blade renderer's
+ * `NavigationItemIcon::svg()`.
+ */
+function navigationItemIconSvg(attributes: Record<string, unknown>): string {
+    const svg = phpTrim(attrString(attributes._resolvedIconSvg));
+
+    return /^<svg[\x09-\x0D\x20/>]/i.test(svg) ? svg : '';
+}
+
+/** The icon span, or `null` when the item has no icon. */
+function NavigationItemIcon({ attributes }: { attributes: Record<string, unknown> }): JSX.Element | null {
+    const svg = navigationItemIconSvg(attributes);
+
+    if (svg === '') {
+        return null;
+    }
+
+    return <span className="wp-block-navigation-item__icon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+}
+
 function buildNavLinkProps(
     url: string,
     opensInNewTab: boolean,
@@ -396,6 +421,7 @@ export function NavigationLinkBlock({ attributes }: BlockRendererProps): JSX.Ele
     return (
         <li className={classes} style={styleProp(supports.style)}>
             <a {...linkProps}>
+                <NavigationItemIcon attributes={attributes} />
                 <span className="wp-block-navigation-item__label">{label}</span>
                 {description !== '' ? (
                     <span className="wp-block-navigation-item__description">{description}</span>
@@ -427,6 +453,7 @@ export function NavigationSubmenuBlock({ attributes, children }: BlockRendererPr
     return (
         <li className={classes} style={styleProp(supports.style)}>
             <a {...linkProps}>
+                <NavigationItemIcon attributes={attributes} />
                 <span className="wp-block-navigation-item__label">{label}</span>
             </a>
             <ul className="wp-block-navigation__submenu-container">{children}</ul>

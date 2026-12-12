@@ -779,6 +779,36 @@ Only the renderer creates the overlay-content block
 (`artisanpack/navigation-overlay-content`); a stored block with that name
 is dropped and never rendered.
 
+### Navigation item icons
+
+*Since v1.22.0 (#1229)* — a Navigation Link or Submenu can carry an
+`icon` (`{ set, name }`, the Icon block's reference shape). All three
+renderers print it inside the item's link, before the label:
+
+```html
+<a class="wp-block-navigation-item__content" href="/design">
+    <span class="wp-block-navigation-item__icon" aria-hidden="true"><svg …></svg></span>
+    <span class="wp-block-navigation-item__label">Design</span>
+</a>
+```
+
+The SVG comes from the icon registry on the server. Blade resolves it
+while rendering. The React and Vue renderers print the `_resolvedIconSvg`
+attribute, so run the tree through `NavigationIconResolver` before you
+pass it to `<BlockTree>`, after resolving the navigation's menu items:
+
+```php
+use ArtisanPackUI\VisualEditor\Services\Icon\NavigationIconResolver;
+
+$tree = app(NavigationIconResolver::class)->stampTree($tree);
+```
+
+`stampTree()` always re-resolves from `icon`, so a `_resolvedIconSvg`
+saved in the tree is replaced. An icon that doesn't resolve renders
+nothing. The renderers only line the icon up with the label (and size it
+to the text by default); style `.wp-block-navigation-item__icon` in your
+theme.
+
 ---
 
 ## 3. Vue renderer

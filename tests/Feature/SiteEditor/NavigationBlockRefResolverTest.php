@@ -14,6 +14,8 @@ declare( strict_types=1 );
 use ArtisanPackUI\CMSFramework\Modules\SiteEditor\Models\Menu;
 use ArtisanPackUI\CMSFramework\Modules\SiteEditor\Models\MenuItem;
 use ArtisanPackUI\CMSFramework\Modules\SiteEditor\Models\MenuLocationAssignment;
+use ArtisanPackUI\VisualEditor\Services\Icon\NavigationIconResolver;
+use ArtisanPackUI\VisualEditor\SiteEditor\MenuItemBlockBridge;
 use ArtisanPackUI\VisualEditor\SiteEditor\NavigationBlockRefResolver;
 use Tests\Concerns\WithCmsFramework;
 use Tests\TestCase;
@@ -303,5 +305,57 @@ describe( 'NavigationBlockRefResolver — menu item extension attributes (#806)'
 			->toMatch( '/<li class="[^"]*wp-block-navigation-link[^"]*\bve-vis-\d+"[^>]*data-ve-vis-scope>.*Contact/s' )
 			->and( $html )->toContain( '@media (min-width:768px) and (max-width:1023px)' )
 			->and( $html )->not->toMatch( '/<div[^>]*data-ve-vis-scope/' );
+	} );
+} );
+
+describe( 'NavigationBlockRefResolver — navigation item icon (#1229)', function (): void {
+	it( 'keeps an icon through editor → menu items → location navigation → render', function (): void {
+		$menu = Menu::create( [ 'theme' => 'jmwd-default', 'slug' => 'primary', 'name' => 'Primary' ] );
+		MenuLocationAssignment::create( [ 'theme' => 'jmwd-default', 'location' => 'primary', 'menu_id' => $menu->id ] );
+
+		$icon  = [ 'set' => 'fas', 'name' => 'house' ];
+		$specs = ( new MenuItemBlockBridge() )->blocksToItemSpecs( [
+			[
+				'name'        => 'core/navigation-submenu',
+				'attributes'  => [ 'label' => 'Services', 'url' => '/services', 'icon' => $icon ],
+				'innerBlocks' => [
+					[
+						'name'       => 'core/navigation-link',
+						'attributes' => [ 'label' => 'Design', 'url' => '/design', 'description' => 'Sites that convert', 'icon' => $icon ],
+					],
+				],
+			],
+		] );
+
+		// What the menu controller does with the specs: insert depth-first.
+		$insert = function ( array $specs, ?int $parentId ) use ( &$insert, $menu ): void {
+			foreach ( $specs as $position => $spec ) {
+				$item = $menu->items()->create( [ ...$spec['attributes'], 'parent_id' => $parentId, 'position' => $position ] );
+				$insert( $spec['children'], $item->id );
+			}
+		};
+		$insert( $specs, null );
+
+		$resolved = ( new NavigationBlockRefResolver() )->resolve( [
+			[ 'name' => 'core/navigation', 'attributes' => [ '__unstableLocation' => 'primary', 'overlayMenu' => 'never' ], 'innerBlocks' => [] ],
+		], 'jmwd-default' );
+
+		$submenu = $resolved[0]['innerBlocks'][0];
+
+		expect( $submenu['attributes']['icon'] )->toBe( $icon )
+			->and( $submenu['innerBlocks'][0]['attributes']['icon'] )->toBe( $icon );
+
+		$this->app->register( ArtisanPackUI\VisualEditorRendererBlade\VisualEditorRendererBladeServiceProvider::class );
+
+		$html = app( ArtisanPackUI\VisualEditorRendererBlade\BlockRenderer::class )->render( $resolved );
+
+		expect( substr_count( $html, '<span class="wp-block-navigation-item__icon" aria-hidden="true"><svg width="100%" height="100%"' ) )->toBe( 2 )
+			->and( $html )->toMatch( '#<span class="wp-block-navigation-item__icon" aria-hidden="true"><svg[^>]*>.*?</svg></span><span class="wp-block-navigation-item__label">Design</span>#s' );
+
+		// React / Vue hosts stamp the same SVG onto the resolved tree.
+		$stamped = app( NavigationIconResolver::class )->stampTree( $resolved );
+
+		expect( $stamped[0]['innerBlocks'][0]['innerBlocks'][0]['attributes']['_resolvedIconSvg'] )
+			->toStartWith( '<svg width="100%" height="100%"' );
 	} );
 } );

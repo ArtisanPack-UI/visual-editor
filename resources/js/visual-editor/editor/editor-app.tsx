@@ -82,6 +82,7 @@ import { useFreshContentDetection } from './page-pattern-modal/use-fresh-content
 import { filterModalPatterns } from './page-pattern-modal/filter-modal-patterns';
 import { registerNavigationBlockGap } from './navigation-block-gap';
 import { registerNavigationCollapseBreakpoint } from './with-navigation-collapse-breakpoint';
+import { registerNavigationItemIcon } from './with-navigation-item-icon';
 import { registerSyncedPatternIndicator } from './synced-pattern-indicator';
 import {
     listPatterns,
@@ -168,6 +169,8 @@ function registerOnce(): void {
     registerNavigationBlockGap();
     // #977 — `core/navigation`'s "Collapse below" control + canvas preview.
     registerNavigationCollapseBreakpoint();
+    // #1229 — the navigation link / submenu Icon control + canvas preview.
+    registerNavigationItemIcon();
     // #649 — register the background-controls BlockEdit HOC FIRST so
     // it wraps innermost. `@wordpress/hooks` composes filters in
     // registration order, so the LAST-registered HOC wraps outermost;

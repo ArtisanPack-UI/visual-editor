@@ -4556,6 +4556,73 @@
             ]
         },
         {
+            "$comment": "#1229 — navigation item icons. The server resolves each item's `icon` reference and stamps the SVG on `_resolvedIconSvg`; every renderer prints it in an `aria-hidden` `wp-block-navigation-item__icon` span inside the item's content, before the label (the submenu's own link only). An icon that doesn't resolve (`no-such-icon`) renders nothing.",
+            "name": "navigation-item-icon",
+            "tree": [
+                {
+                    "clientId": "nav-icon",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never"
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-icon-s1",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services",
+                                "icon": {
+                                    "set": "fas",
+                                    "name": "house"
+                                },
+                                "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-icon-s1-l1",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Design",
+                                        "url": "/design",
+                                        "description": "Sites that convert",
+                                        "icon": {
+                                            "set": "fas",
+                                            "name": "house"
+                                        },
+                                        "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                                    },
+                                    "innerBlocks": []
+                                },
+                                {
+                                    "clientId": "nav-icon-s1-l2",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Hosting",
+                                        "url": "/hosting",
+                                        "icon": {
+                                            "set": "fas",
+                                            "name": "no-such-icon"
+                                        }
+                                    },
+                                    "innerBlocks": []
+                                }
+                            ]
+                        },
+                        {
+                            "clientId": "nav-icon-l2",
+                            "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "About",
+                                "url": "/about"
+                            },
+                            "innerBlocks": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "$comment": "#976 — a template-part wrapper carries the author `className` and the Effects `ve-fx-<sha1>` scope (z-index, with its zero-specificity `position: relative`) in every renderer, so a theme can stack a sticky site header above the content. The Position support (`style.position`) is printed by Blade only and is pinned by SavedTemplatePartRenderingTest instead.",
             "name": "template-part-effects-z-index",
             "templateParts": [
