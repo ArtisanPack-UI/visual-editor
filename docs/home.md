@@ -130,6 +130,7 @@ All endpoints use the `/visual-editor/api/` prefix and run through the middlewar
 - `GET /blocks` — Enabled-block manifest (allow/deny lists applied)
 - `POST /query/resolve` — `core/query` block resolution
 - `GET /taxonomies/{taxonomy}/terms` — term list for the Query Loop's taxonomy filter
+- `GET /editor/registries` — content types, Query Loop post types and taxonomies, for host mounts that don't stamp them
 
 ### Site editor
 - `GET/POST/PUT/DELETE /templates`, `/template-parts` — Templates and parts (wp_template shape)
@@ -189,4 +190,4 @@ For issues, feature requests, and contributions:
 
 ---
 
-*This documentation covers visual-editor v1.22.0*
+*This documentation covers visual-editor v1.22.1*

@@ -28,6 +28,7 @@ use ArtisanPackUI\VisualEditor\Http\Controllers\BusinessInfoController;
 use ArtisanPackUI\VisualEditor\Http\Controllers\DynamicContent\DynamicContentResolveController;
 use ArtisanPackUI\VisualEditor\Http\Controllers\DynamicContent\DynamicContentSourcesController;
 use ArtisanPackUI\VisualEditor\Http\Controllers\DynamicContent\SnippetController;
+use ArtisanPackUI\VisualEditor\Http\Controllers\EditorRegistriesController;
 use ArtisanPackUI\VisualEditor\Http\Controllers\EntitySearchController;
 use ArtisanPackUI\VisualEditor\Http\Controllers\Fonts\FontLibraryController;
 use ArtisanPackUI\VisualEditor\Http\Controllers\Icon\IconSearchController;
@@ -151,6 +152,13 @@ Route::get( 'taxonomies/{taxonomy}/terms', [ TaxonomyTermsController::class, 'in
 	->where( 'taxonomy', '[a-z0-9_-]+' )
 	->middleware( EnsureContentEditorAccess::class )
 	->name( 'visual-editor.api.taxonomies.terms.index' );
+
+// #1238 — the content-type, query post-type and taxonomy registries, for
+// hosts whose own mount element doesn't stamp them as `data-*`
+// attributes. Gated like `query/resolve`: only the editor reads it.
+Route::get( 'editor/registries', [ EditorRegistriesController::class, 'index' ] )
+	->middleware( EnsureContentEditorAccess::class )
+	->name( 'visual-editor.api.editor.registries' );
 
 Route::get( 'blocks', [ VisualEditorBlocksController::class, 'index' ] )
 	->name( 'visual-editor.api.blocks.index' );

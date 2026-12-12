@@ -28,7 +28,7 @@ import { __ } from '@wordpress/i18n';
 
 import { TEXT_DOMAIN } from '../vendor/i18n';
 
-import { resolvePostType } from './content-type-slugs';
+import { resolveCollection, resolvePostType } from './content-type-slugs';
 
 export interface TaxonomyDescriptor {
     readonly slug: string;
@@ -164,14 +164,27 @@ export function getTaxonomies(): ReadonlyArray<TaxonomyDescriptor> {
  * normalised to its singular slug first, as `QueryInliner` does on render.
  *
  * @since 1.20.0
+ * @since 1.22.1 Matches a taxonomy's `postTypes` against the type's plural and as-saved slugs too.
  */
 export function getTaxonomiesForPostType(postType: string): ReadonlyArray<TaxonomyDescriptor> {
     const type = resolvePostType(postType);
+    // A taxonomy may name its post type by either slug — cms-framework
+    // binds taxonomies to the content type's own slug, which can be the
+    // plural (`videos`) — so match the block's type in every form (#1238).
+    const aliases = new Set([
+        type,
+        resolveCollection(postType),
+        (postType || '').trim().toLowerCase(),
+    ]);
 
     return getTaxonomies().filter((taxonomy) => {
         const postTypes = BUILT_IN_POST_TYPES.get(taxonomy.slug) ?? taxonomy.postTypes;
 
-        return postTypes === undefined || postTypes.includes(type);
+        if (postTypes === undefined) {
+            return true;
+        }
+
+        return postTypes.some((entry) => aliases.has(entry.toLowerCase()));
     });
 }
 

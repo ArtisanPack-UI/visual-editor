@@ -190,3 +190,25 @@ it( 'marks artisanpack/related-posts with _resolutionError when no resolver is b
 
 	expect( $inlined[0]['attributes']['_resolutionError'] )->toBe( QueryInliner::ERROR_NO_RUNTIME );
 } );
+
+it( 'keeps a post type registered under a plural slug of its own (#1238)', function (): void {
+	addFilter( ArtisanPackUI\VisualEditor\Resources\QueryPostTypeRegistry::FILTER, function ( array $options ): array {
+		$options[] = [ 'value' => 'videos', 'label' => 'Videos' ];
+
+		return $options;
+	} );
+
+	try {
+		$this->fake->setItems( [ singlePostFixture( 7, 'Clip' ) ] );
+
+		$this->inliner->inline( [ makeSingleContentBlock( 7, 'videos' ) ] );
+
+		expect( $this->fake->lastAttributes['postType'] )->toBe( 'videos' );
+
+		$this->inliner->inline( [ makeSingleContentBlock( 7, 'posts' ) ] );
+
+		expect( $this->fake->lastAttributes['postType'] )->toBe( 'post' );
+	} finally {
+		removeAllFilters( ArtisanPackUI\VisualEditor\Resources\QueryPostTypeRegistry::FILTER );
+	}
+} );

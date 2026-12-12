@@ -45,7 +45,6 @@ use ArtisanPackUI\VisualEditor\Support\ResolvedAttributes;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 use Throwable;
 
 class QueryInliner
@@ -246,11 +245,11 @@ class QueryInliner
 
 		// Tolerate blocks saved before #501's variation pass moved to
 		// singular slugs — `posts`, `pages`, `categories` come back from
-		// the JSON as plural. `Str::singular` is the same inflector the
-		// dev-app variations registry uses, so the round-trip stays
-		// consistent (avoids the `types` -> `typ` class of mistakes
-		// the prior hand-rolled `-es` strip was prone to).
-		$postType = Str::singular( $postType );
+		// the JSON as plural — while keeping a post type registered under
+		// a plural slug of its own (`videos`) intact (#1238). Same mapping
+		// the editor's content-type registry stamps, so the round-trip
+		// stays consistent.
+		$postType = ContentTypeRegistry::postTypeFor( $postType );
 
 		// Implicit "render against the host post" mode: no id picked, the
 		// block sits in a single-post template, so PostResolver alone

@@ -74,10 +74,11 @@ Always set `resource="…"` explicitly when:
 | `POST` | `{apiBase}/query/resolve` | When a `core/query` block needs paginated results. |
 | `GET` | `{apiBase}/taxonomies/{taxonomy}/terms` | When an author picks a taxonomy in the Query Loop's Filters panel. |
 | `GET` | `{apiBase}/blocks` | Once on mount, to fetch the enabled-block manifest. |
+| `GET` | `{apiBase}/editor/registries` | Once on mount, only when the mount element is missing `data-content-types`, `data-query-post-types` or `data-taxonomies` (since v1.22.1). |
 
 All routes run through the middleware stack in
 `config('artisanpack.visual-editor.api.middleware')` (default
-`['api', 'auth']`). `query/resolve` and `taxonomies/{taxonomy}/terms` also
+`['api', 'auth']`). `query/resolve`, `taxonomies/{taxonomy}/terms` and `editor/registries` also
 require the
 `visual-editor.edit-content` gate (see `content_access.capability`), like
 the other content-authoring endpoints.
