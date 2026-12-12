@@ -158,4 +158,79 @@ describe('scopeGlobalStylesCss', () => {
 
         expect(scopeGlobalStylesCss(css)).toBe(css);
     });
+    describe('body selectors (#1232)', () => {
+        it('maps the emitter\'s `:root :where(body)` top-level styles rule to the canvas scope', () => {
+            const css =
+                ':root {\n\t--wp--preset--font-size--body: 1.125rem;\n}\n\n' +
+                ':root :where(body) {\n\tfont-size: var(--wp--preset--font-size--body);\n\tfont-family: Inter;\n}';
+
+            expect(scopeGlobalStylesCss(css)).toBe(
+                `${CANVAS_SCOPE_SELECTOR} {\n\t--wp--preset--font-size--body: 1.125rem;\n}\n\n` +
+                    `${CANVAS_SCOPE_SELECTOR} {\n\tfont-size: var(--wp--preset--font-size--body);\n\tfont-family: Inter;\n}`
+            );
+        });
+
+        it('keeps scoping the older emitter output that put top-level styles on `:root`', () => {
+            const css = ':root {\n\t--wp--preset--color--ink: #111;\n\tcolor: var(--wp--preset--color--ink);\n}';
+
+            expect(scopeGlobalStylesCss(css)).toBe(
+                `${CANVAS_SCOPE_SELECTOR} {\n\t--wp--preset--color--ink: #111;\n\tcolor: var(--wp--preset--color--ink);\n}`
+            );
+        });
+
+        it('tolerates spacing and case variations of `:root :where(body)`', () => {
+            expect(scopeGlobalStylesCss(':ROOT  :where( BODY ){ color: red; }')).toBe(
+                `${CANVAS_SCOPE_SELECTOR}{ color: red; }`
+            );
+        });
+
+        it('maps a bare `body` selector, including in lists and descendant selectors', () => {
+            const css = 'body { margin: 0; }\nbody .wp-site-blocks, html > body { padding: 0; }';
+
+            expect(scopeGlobalStylesCss(css)).toBe(
+                `${CANVAS_SCOPE_SELECTOR} { margin: 0; }\n` +
+                    `${CANVAS_SCOPE_SELECTOR} .wp-site-blocks, html > ${CANVAS_SCOPE_SELECTOR} { padding: 0; }`
+            );
+        });
+
+        it('keeps `:where(body)` at zero specificity', () => {
+            expect(scopeGlobalStylesCss(':where(body) { color: red; }')).toBe(
+                `:where(${CANVAS_SCOPE_SELECTOR}) { color: red; }`
+            );
+        });
+
+        it('maps `body` inside grouping at-rules', () => {
+            const css = '@media (min-width: 600px) { body { padding: 2rem; } }';
+
+            expect(scopeGlobalStylesCss(css)).toBe(
+                `@media (min-width: 600px) { ${CANVAS_SCOPE_SELECTOR} { padding: 2rem; } }`
+            );
+        });
+
+        it('leaves compound selectors and look-alike identifiers alone', () => {
+            const css =
+                'body.home { color: red; }\nbody:has(.x) { color: red; }\n' +
+                '.body { color: red; }\n.wp-block-body { color: red; }\nbodyx { color: red; }\n' +
+                '[data-part=body] { color: red; }';
+
+            expect(scopeGlobalStylesCss(css)).toBe(css);
+        });
+
+        it('leaves `body` in declaration values, comments and strings alone', () => {
+            const css =
+                '.a { font-family: body; }\n' +
+                '@font-face { font-family: body; src: url(/fonts/body.woff2); }\n' +
+                '/* body { color: red; } */\n' +
+                '.b::before { content: "body { }"; }\n' +
+                '.c { color: var(--wp--preset--color--body); }';
+
+            expect(scopeGlobalStylesCss(css)).toBe(css);
+        });
+
+        it('leaves `:root :where(body)` followed by more selector alone apart from the `:root`', () => {
+            expect(scopeGlobalStylesCss(':root :where(body).dark { color: red; }')).toBe(
+                `${CANVAS_SCOPE_SELECTOR} :where(${CANVAS_SCOPE_SELECTOR}).dark { color: red; }`
+            );
+        });
+    });
 });
