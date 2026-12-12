@@ -975,6 +975,30 @@ class BlockSupports
 	}
 
 	/**
+	 * Percent-encode a sanitized URL so it can't close a `url('…')` token:
+	 * whitespace, quotes, parentheses, backslashes, angle brackets and
+	 * semicolons become `%XX`, as `rawurlencode()` writes them.
+	 *
+	 * Run the URL through {@see UrlSanitizer::safe()} first; this only
+	 * keeps it inside the token. Mirrored by `encodeBackgroundUrl()` in the
+	 * React and Vue renderers' `support/background.ts`.
+	 *
+	 * @since 1.22.2
+	 *
+	 * @param  string  $url  A URL that has passed the sanitizer.
+	 *
+	 * @return string The URL, safe to place between `url('` and `')`.
+	 */
+	public static function cssUrl( string $url ): string
+	{
+		return (string) preg_replace_callback(
+			'/[\s\'"()\\\\<>;]/',
+			static fn ( array $matches ): string => rawurlencode( $matches[0] ),
+			$url,
+		);
+	}
+
+	/**
 	 * Validate a custom gradient bound for a `background` declaration
 	 * (`style.color.gradient`, the cover's `customGradient`). Returns the
 	 * value unchanged when it is safe, or `null` to drop the declaration.
@@ -3191,13 +3215,7 @@ class BlockSupports
 			return;
 		}
 
-		$encoded = (string) preg_replace_callback(
-			'/[\s\'"()\\\\<>;]/',
-			static fn ( array $matches ): string => rawurlencode( $matches[0] ),
-			$url,
-		);
-
-		$style[] = "background-image: url('" . $encoded . "')";
+		$style[] = "background-image: url('" . self::cssUrl( $url ) . "')";
 
 		$size     = self::safeCssValue( self::stringAttr( $background['backgroundSize'] ?? null ) ) ?? 'cover';
 		$position = self::safeCssValue( self::stringAttr( $background['backgroundPosition'] ?? null ) );

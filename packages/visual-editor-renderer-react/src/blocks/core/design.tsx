@@ -21,7 +21,7 @@ import { compileBlockSupports, compileCoverOverlay, splitBackgroundSupports } fr
 import { styleProp } from '../../support/styleProp';
 import { cssNumber } from '../../support/cssNumber';
 import { layoutWrapperClasses } from '../../support/layoutContainer';
-import { coverImageUrl } from '../../support/coverImage';
+import { coverImageAlt, coverImageElement, coverImageUrl } from '../../support/coverImage';
 import { searchButtonClasses, searchButtonPosition, searchFormAction } from '../../support/searchForm';
 import { safeUrl } from '../../support/urlSanitizer';
 import type { BlockRendererProps } from '../../types';
@@ -128,6 +128,8 @@ export function CoverBlock({ attributes, children }: BlockRendererProps): JSX.El
         // Cover always lays its inner container out as flex (#888).
         'is-layout-flex',
         'wp-block-cover-is-layout-flex',
+        attrBoolean(attributes.hasParallax) ? 'has-parallax' : null,
+        attrBoolean(attributes.isRepeated) ? 'is-repeated' : null,
         // Duotone scope stamped by `stampDuotoneScopes()`.
         attrString(attributes._veDuotone) || null,
         align !== '' ? `align${align}` : null,
@@ -174,11 +176,43 @@ export function CoverBlock({ attributes, children }: BlockRendererProps): JSX.El
                 className={overlayClasses}
                 style={{ opacity: dimRatio / 100, ...supports.background.style, ...overlay.style }}
             />
-            {url === '' ? null : (
-                <img className="wp-block-cover__image-background" alt="" src={url} />
-            )}
+            {url === '' ? null : <CoverImage attributes={attributes} url={url} />}
             <div className={innerClasses}>{children}</div>
         </div>
+    );
+}
+
+/**
+ * The cover's background image (#1241): an `<img>` positioned on the focal
+ * point, or a parallax / repeated CSS background, as `cover.blade.php`
+ * renders it.
+ */
+function CoverImage({ attributes, url }: { attributes: Record<string, unknown>; url: string }): JSX.Element {
+    const alt = coverImageAlt(attributes);
+    const image = coverImageElement(attributes, url);
+
+    if (image.element === 'div') {
+        return (
+            <div
+                role={alt !== '' ? 'img' : undefined}
+                aria-label={alt !== '' ? alt : undefined}
+                className={image.className}
+                style={image.style}
+            />
+        );
+    }
+
+    return image.focalPosition === null ? (
+        <img className="wp-block-cover__image-background" alt={alt} src={url} />
+    ) : (
+        <img
+            className="wp-block-cover__image-background"
+            alt={alt}
+            src={url}
+            style={{ objectPosition: image.focalPosition }}
+            data-object-fit="cover"
+            data-object-position={image.focalPosition}
+        />
     );
 }
 
