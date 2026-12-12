@@ -1,0 +1,11 @@
+<div class="wp-block-cover is-dark is-layout-flex wp-block-cover-is-layout-flex has-parallax">
+  <span aria-hidden="true" class="wp-block-cover__background has-background-dim" style="opacity: 1">
+  </span>
+  <div aria-label="Mountain" class="wp-block-cover__image-background has-parallax" role="img" style="background-position: 25% 75%; background-image: url('https://example.com/cover.jpg')">
+  </div>
+  <div class="wp-block-cover__inner-container is-layout-flow wp-block-cover-is-layout-flow">
+    <p class="wp-block-paragraph">
+      "Cover copy"
+    </p>
+  </div>
+</div>

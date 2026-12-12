@@ -4,6 +4,7 @@
 	use ArtisanPackUI\VisualEditorRendererBlade\Services\ResponsiveImages;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\BlockSupports;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\DuotoneSupport;
+	use ArtisanPackUI\VisualEditorRendererBlade\Support\FocalPoint;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\LayoutSupport;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\UrlSanitizer;
 
@@ -18,9 +19,14 @@
 		$alt = '' !== $alt ? $alt : ( is_string( $attributes['_resolvedImageAlt'] ?? null ) ? $attributes['_resolvedImageAlt'] : '' );
 	}
 
+	$hasParallax = ! empty( $attributes['hasParallax'] );
+	$isRepeated  = ! empty( $attributes['isRepeated'] );
+
 	// #1031 — a cover is usually the page's hero. No `<picture>`: duotone
 	// and the photo grid target the image as a direct child of the cover.
-	$responsive = '' !== $url
+	// A parallax or repeated cover paints a CSS background instead of an
+	// `<img>` (#1241), so it takes no srcset and no `fetchpriority`.
+	$responsive = '' !== $url && ! $hasParallax && ! $isRepeated
 		? app( ResponsiveImages::class )->forImage(
 			$url,
 			! empty( $attributes['useFeaturedImage'] ) ? ( $attributes['_resolvedImageId'] ?? null ) : ( $attributes['id'] ?? null ),
@@ -46,8 +52,31 @@
 		}
 	}
 
-	$hasParallax = ! empty( $attributes['hasParallax'] );
-	$isRepeated  = ! empty( $attributes['isRepeated'] );
+	// #1241 — the focal point positions the background image, as in the
+	// editor's `save()`: `object-position` on the `<img>`, or, for a
+	// parallax or repeated cover, `background-position` on a `<div>` that
+	// paints the image as a CSS background (a fixed or tiled background
+	// can't be an `<img>`). The `<div>` keeps the image class so duotone
+	// and the photo grid still target it.
+	$focalPosition  = FocalPoint::position( $attributes['focalPoint'] ?? null );
+	$isImgElement   = ! ( $hasParallax || $isRepeated );
+	$imageClasses   = implode( ' ', array_filter( [
+		'wp-block-cover__image-background',
+		$hasParallax ? 'has-parallax' : '',
+		$isRepeated ? 'is-repeated' : '',
+	] ) );
+	$backgroundUrl  = $isImgElement ? '' : UrlSanitizer::safe( $url );
+	$backgroundAttr = '' !== $backgroundUrl
+		? sprintf(
+			'%s class="%s" style="%s"',
+			'' !== $alt ? sprintf( ' role="img" aria-label="%s"', e( $alt ) ) : '',
+			e( $imageClasses ),
+			e( sprintf( "background-position: %s; background-image: url('%s');", $focalPosition ?? '50% 50%', BlockSupports::cssUrl( $backgroundUrl ) ) ),
+		)
+		: '';
+	$focalAttr      = null !== $focalPosition
+		? sprintf( ' style="object-position: %1$s;" data-object-fit="cover" data-object-position="%1$s"', e( $focalPosition ) )
+		: '';
 
 	// Content-position attribute (e.g. "top left", "bottom right").
 	// Whitelisted against the upstream `BACKGROUND_POSITIONS` matrix so
@@ -228,8 +257,10 @@
 @endphp
 <div class="{{ implode( ' ', $classes ) }}"{!! $styleAttr !!}{!! $idAttr !!}{!! $animationsString !!}>
 	<span aria-hidden="true" class="{{ implode( ' ', $overlayClassList ) }}" style="{{ $overlayStyle }}"></span>
-	@if ( '' !== $url )
-		<img class="wp-block-cover__image-background" alt="{{ $alt }}" src="{{ $url }}"{!! $responsive?->attributes() ?? '' !!}/>
+	@if ( '' !== $url && $isImgElement )
+		<img class="wp-block-cover__image-background" alt="{{ $alt }}" src="{{ $url }}"{!! $focalAttr !!}{!! $responsive?->attributes() ?? '' !!}/>
+	@elseif ( '' !== $backgroundAttr )
+		<div{!! $backgroundAttr !!}></div>
 	@endif
 	<div class="{{ implode( ' ', $innerContainerClasses ) }}">
 		{!! $innerBlocksHtml !!}

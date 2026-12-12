@@ -3749,6 +3749,48 @@
             ]
         },
         {
+            "name": "cover-focal-point",
+            "$comment": "#1241 — the focal point positions the cover's background `<img>` (`object-position` plus the `data-object-*` attributes), and the cover's `alt` reaches the image in every renderer.",
+            "tree": [
+                {
+                    "clientId": "cover-focal-point",
+                    "name": "core/cover",
+                    "attributes": {"url": "https://example.com/cover.jpg", "alt": "Mountain", "focalPoint": {"x": 0.2, "y": 0.8}},
+                    "innerBlocks": [
+                        { "clientId": "cover-focal-point-p", "name": "core/paragraph", "attributes": { "content": "Cover copy" }, "innerBlocks": [] }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "cover-parallax",
+            "$comment": "#1241 — a fixed (parallax) background paints on a `<div>` with the focal point as `background-position`, labelled with the cover's `alt`; the wrapper carries `has-parallax`.",
+            "tree": [
+                {
+                    "clientId": "cover-parallax",
+                    "name": "core/cover",
+                    "attributes": {"url": "https://example.com/cover.jpg", "alt": "Mountain", "hasParallax": true, "focalPoint": {"x": 0.25, "y": 0.75}},
+                    "innerBlocks": [
+                        { "clientId": "cover-parallax-p", "name": "core/paragraph", "attributes": { "content": "Cover copy" }, "innerBlocks": [] }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "cover-repeated",
+            "$comment": "#1241 — a repeated background paints on a `<div>`, centred without a focal point and unlabelled without an `alt`; the wrapper carries `is-repeated`.",
+            "tree": [
+                {
+                    "clientId": "cover-repeated",
+                    "name": "core/cover",
+                    "attributes": {"url": "https://example.com/cover.jpg", "isRepeated": true},
+                    "innerBlocks": [
+                        { "clientId": "cover-repeated-p", "name": "core/paragraph", "attributes": { "content": "Cover copy" }, "innerBlocks": [] }
+                    ]
+                }
+            ]
+        },
+        {
             "name": "duotone-media-blocks",
             "$comment": "F-2 — duotone on cover (background image), avatar, site logo and post author, each targeting its block.json `selectors.filter.duotone` media, nested inside a cover so the filters print in render order (inner blocks first). Blocks whose media doesn't render get no filter.",
             "tree": [
