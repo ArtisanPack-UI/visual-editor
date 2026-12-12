@@ -601,6 +601,7 @@ class BlockRenderer
 
 		$innerBlocks     = $this->normalizeInnerBlocks( $block['innerBlocks'] ?? [] );
 		$innerBlocks     = $this->stampSocialLinksContext( $name, $attributes, $innerBlocks );
+		$innerBlocks     = $this->stampNavigationContext( $name, $attributes, $innerBlocks );
 		$isLoop          = in_array( $name, self::LOOP_BLOCKS, true );
 
 		[ $attributes, $innerBlocks ] = $this->stampCarouselSlides( $name, $attributes, $innerBlocks );
@@ -865,6 +866,108 @@ class BlockRenderer
 		}
 
 		return $innerBlocks;
+	}
+
+	/**
+	 * Hands a Navigation block's submenu settings to every Navigation
+	 * Submenu below it as a `_veNavigation` attribute (#1228).
+	 *
+	 * WordPress passes `showSubmenuIcon` and the submenu visibility through
+	 * block context (`providesContext`), but children render before their
+	 * parent here, so the navigation stamps its settings onto its
+	 * submenus, nested ones included, up front instead. The walk stops at
+	 * a nested navigation, which stamps its own subtree when it renders.
+	 * A submenu's own `_veNavigation` is always overwritten, so stored
+	 * content can't forge one.
+	 *
+	 * The visibility follows WordPress's
+	 * `block_core_navigation_submenu_get_submenu_visibility()`: a legacy
+	 * `openSubmenusOnClick` wins when present (`true` → `click`, otherwise
+	 * `hover`), then `submenuVisibility` (`hover`, `click` or `always`),
+	 * then `hover`.
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  string                            $name         The block name.
+	 * @param  array<string, mixed>              $attributes   The navigation's attributes.
+	 * @param  array<int, array<string, mixed>>  $innerBlocks  The navigation's inner blocks.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	protected function stampNavigationContext( string $name, array $attributes, array $innerBlocks ): array
+	{
+		if ( 'core/navigation' !== $name ) {
+			return $innerBlocks;
+		}
+
+		return $this->stampNavigationDescendants( $innerBlocks, $this->navigationSubmenuContext( $attributes ) );
+	}
+
+	/**
+	 * The submenu settings a Navigation block hands to its submenus (#1228).
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  array<string, mixed>  $attributes  The navigation's attributes.
+	 *
+	 * @return array{showSubmenuIcon: bool, submenuVisibility: string}
+	 */
+	protected function navigationSubmenuContext( array $attributes ): array
+	{
+		$showSubmenuIcon = $attributes['showSubmenuIcon'] ?? null;
+		$openOnClick     = $attributes['openSubmenusOnClick'] ?? null;
+		$visibility      = $attributes['submenuVisibility'] ?? null;
+
+		if ( null !== $openOnClick ) {
+			$visibility = true === $openOnClick ? 'click' : 'hover';
+		} elseif ( ! in_array( $visibility, [ 'hover', 'click', 'always' ], true ) ) {
+			$visibility = 'hover';
+		}
+
+		return [
+			'showSubmenuIcon'   => null === $showSubmenuIcon || true === $showSubmenuIcon,
+			'submenuVisibility' => $visibility,
+		];
+	}
+
+	/**
+	 * Stamps `_veNavigation` onto every Navigation Submenu in a subtree,
+	 * stopping at nested navigations (#1228).
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  array<int, array<string, mixed>>                          $blocks   The subtree.
+	 * @param  array{showSubmenuIcon: bool, submenuVisibility: string}  $context  The navigation's submenu settings.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	protected function stampNavigationDescendants( array $blocks, array $context ): array
+	{
+		foreach ( $blocks as $index => $block ) {
+			if ( ! is_array( $block ) ) {
+				continue;
+			}
+
+			$blockName = $block['name'] ?? null;
+
+			if ( 'core/navigation' === $blockName ) {
+				continue;
+			}
+
+			if ( 'core/navigation-submenu' === $blockName ) {
+				$blockAttributes                  = is_array( $block['attributes'] ?? null ) ? $block['attributes'] : [];
+				$blockAttributes['_veNavigation'] = $context;
+				$block['attributes']              = $blockAttributes;
+			}
+
+			if ( is_array( $block['innerBlocks'] ?? null ) && [] !== $block['innerBlocks'] ) {
+				$block['innerBlocks'] = $this->stampNavigationDescendants( $block['innerBlocks'], $context );
+			}
+
+			$blocks[ $index ] = $block;
+		}
+
+		return $blocks;
 	}
 
 	/**
