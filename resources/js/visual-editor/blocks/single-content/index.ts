@@ -18,6 +18,9 @@ import save from './save';
 import icon from './inserter-icon';
 import variations from './variations';
 
+// `variations` is a function: `editor/custom-blocks.ts` builds the list
+// when the block registers (#1238).
+
 export { edit, save, metadata, icon, variations };
 
 export default {

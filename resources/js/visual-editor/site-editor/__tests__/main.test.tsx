@@ -14,6 +14,10 @@ vi.mock('../site-editor-app', () => ({
 // trips Node's strict JSON import). Stub the two seam modules so importing
 // `../main` stays off that graph.
 vi.mock('../../editor/editor-libs', () => ({ editorLibs: {} }));
+// Covered by its own suite; keep the boot tests off the network.
+vi.mock('../../editor/registry-bootstrap', () => ({
+    ensureEditorRegistries: () => Promise.resolve(),
+}));
 vi.mock('../../editor/external-block-registration', () => ({
     registerExternalBlockType: () => undefined,
     registerExternalBlocks: () => undefined,

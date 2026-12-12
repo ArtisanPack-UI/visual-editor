@@ -19,8 +19,16 @@ import { __, sprintf } from '@wordpress/i18n';
 import { getContentTypes } from '../../editor/content-type-registry';
 import { TEXT_DOMAIN } from '../../vendor/i18n';
 
-const variations: NonNullable<BlockConfiguration['variations']> = getContentTypes().map(
-    (type) => ({
+/**
+ * Build the variations from the content-type registry. Called when the
+ * block registers rather than at import, so the list reflects content
+ * types the editor fetched for a host mount after this module loaded
+ * (#1238).
+ *
+ * @since 1.22.1
+ */
+export default function getSingleContentVariations(): NonNullable<BlockConfiguration['variations']> {
+    return getContentTypes().map((type) => ({
         name: `single-${type.slug}`,
         /* translators: %s: content type label (e.g. "Post"). */
         title: sprintf( __( 'Single %s', TEXT_DOMAIN ), type.label ),
@@ -36,7 +44,5 @@ const variations: NonNullable<BlockConfiguration['variations']> = getContentType
         },
         isActive: ['postType'],
         keywords: [type.slug, type.plural],
-    })
-);
-
-export default variations;
+    }));
+}

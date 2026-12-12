@@ -16,7 +16,7 @@ vi.mock( '../../../editor/taxonomy-registry', () => ( {
     ],
 } ) );
 
-import variations from '../variations';
+import getPostTermsVariations from '../variations';
 
 interface Variation {
     name: string;
@@ -28,7 +28,7 @@ interface Variation {
     scope?: readonly string[];
 }
 
-const list = variations as unknown as Variation[];
+const list = getPostTermsVariations() as unknown as Variation[];
 
 describe( 'post-terms variations', () => {
     it( 'generates one variation per registered taxonomy', () => {
@@ -77,8 +77,8 @@ describe( 'post-terms variations — custom-only registry (regression)', () => {
             ],
         } ) );
 
-        const { default: customVariations } = await import( '../variations' );
-        const customList = customVariations as unknown as Variation[];
+        const { default: getCustomVariations } = await import( '../variations' );
+        const customList = getCustomVariations() as unknown as Variation[];
 
         const defaults = customList.filter( ( v ) => v.isDefault === true );
 
