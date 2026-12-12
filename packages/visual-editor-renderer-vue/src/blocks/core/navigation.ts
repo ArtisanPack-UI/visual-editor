@@ -21,6 +21,7 @@ import { navigationCollapseClass } from '../../support/navigationCollapseCss';
 import { presetPickClass } from '../../support/layoutBaselineCss';
 import { layoutModifierClasses } from '../../support/layoutContainer';
 import { navigationCurrentClasses } from '../../support/navigationCurrent';
+import { submenuToggleState } from '../../support/navigationSubmenu';
 import { safeUrl } from '../../support/urlSanitizer';
 import { NAVIGATION_OVERLAY_SLOT } from '../../templateParts';
 import { blockRendererProps, withStyle } from '../shared';
@@ -389,6 +390,27 @@ export const NavigationBlock = defineComponent({
     },
 });
 
+/**
+ * The resolved SVG a navigation link or submenu prints before its label
+ * (#1229), or `''` when it has none. The server resolves the item's
+ * `icon` reference through the icon registry and stamps the markup on
+ * `_resolvedIconSvg` (`NavigationIconResolver::stampTree()`); only a value
+ * that is an `<svg>` element is used. Mirrors the Blade renderer's
+ * `NavigationItemIcon::svg()`.
+ */
+function navigationItemIconSvg(attributes: Record<string, unknown>): string {
+    const svg = phpTrim(attrString(attributes._resolvedIconSvg));
+
+    return /^<svg[\x09-\x0D\x20/>]/i.test(svg) ? svg : '';
+}
+
+/** The icon span, or `null` when the item has no icon. */
+function navigationItemIcon(attributes: Record<string, unknown>): VNode | null {
+    const svg = navigationItemIconSvg(attributes);
+
+    return svg === '' ? null : h('span', { class: 'wp-block-navigation-item__icon', 'aria-hidden': 'true', innerHTML: svg });
+}
+
 function buildNavLinkProps(
     url: string,
     opensInNewTab: boolean,
@@ -444,7 +466,9 @@ export const NavigationLinkBlock = defineComponent({
                 linkProps.title = title;
             }
 
+            const icon = navigationItemIcon(props.attributes);
             const linkChildren: VNode[] = [
+                ...(icon === null ? [] : [icon]),
                 h('span', { class: 'wp-block-navigation-item__label' }, label),
             ];
 
@@ -459,36 +483,152 @@ export const NavigationLinkBlock = defineComponent({
     },
 });
 
+/**
+ * The chevron WordPress prints in a submenu toggle
+ * (`block_core_shared_navigation_render_submenu_icon()`).
+ */
+function submenuIcon(): VNode {
+    return h(
+        'svg',
+        {
+            xmlns: 'http://www.w3.org/2000/svg',
+            width: '12',
+            height: '12',
+            viewBox: '0 0 12 12',
+            fill: 'none',
+            'aria-hidden': 'true',
+            focusable: 'false',
+        },
+        [h('path', { d: 'M1.50002 4L6.00002 8L10.5 4', 'stroke-width': '1.5' })]
+    );
+}
+
+/**
+ * #1228 — WordPress parity (`render_block_core_navigation_submenu()`):
+ * with `click` visibility the parent item is the toggle button; otherwise
+ * the link is followed by a chevron toggle when the navigation shows
+ * submenu icons. The toggle flips `aria-expanded`, which the block-library
+ * stylesheet reads to show the submenu. A click outside the item (a
+ * sibling's toggle included) or focus leaving it closes the submenu, and
+ * Escape closes it and returns focus to the toggle — the same behavior as
+ * the Blade partial's script.
+ */
 export const NavigationSubmenuBlock = defineComponent({
     name: 'NavigationSubmenuBlock',
     props: blockRendererProps,
     setup(props, { slots }) {
+        const isOpen = ref(false);
+        const item = ref<HTMLLIElement | null>(null);
+        const toggleButton = ref<HTMLButtonElement | null>(null);
+
+        const onDocumentClick = (event: MouseEvent): void => {
+            if (item.value !== null && event.target instanceof Node && !item.value.contains(event.target)) {
+                isOpen.value = false;
+            }
+        };
+
+        // While open, a click anywhere outside the item closes it.
+        watch(isOpen, (open) => {
+            if (open) {
+                document.addEventListener('click', onDocumentClick);
+            } else {
+                document.removeEventListener('click', onDocumentClick);
+            }
+        });
+
+        onBeforeUnmount(() => {
+            document.removeEventListener('click', onDocumentClick);
+        });
+
+        const onKeyDown = (event: KeyboardEvent): void => {
+            if (event.key !== 'Escape' || !isOpen.value) {
+                return;
+            }
+
+            // The innermost open submenu handles Escape; its parents stay open.
+            event.preventDefault();
+            event.stopPropagation();
+            isOpen.value = false;
+            toggleButton.value?.focus();
+        };
+
+        const onFocusOut = (event: FocusEvent): void => {
+            const next = event.relatedTarget;
+
+            if (isOpen.value && next instanceof Node && item.value !== null && !item.value.contains(next)) {
+                isOpen.value = false;
+            }
+        };
+
         return () => {
             const label = attrString(props.attributes.label);
             const url = safeUrl(props.attributes.url);
             const opensInNewTab = attrBoolean(props.attributes.opensInNewTab);
             const rel = attrString(props.attributes.rel);
             const className = attrString(props.attributes.className);
+            const toggle = submenuToggleState(props.attributes);
+            const hasItems = Array.isArray(props.innerBlocks) && props.innerBlocks.length > 0;
 
             const supports = compileBlockSupports(props.attributes);
             const classes = classList([
                 'wp-block-navigation-item',
                 'wp-block-navigation-submenu',
                 'has-child',
+                toggle.modeClass,
                 ...navigationCurrentClasses(props.attributes, true),
                 ...supports.classNames,
                 className,
             ]);
 
-            const linkProps = buildNavLinkProps(url, opensInNewTab, rel, props.attributes._veNavCurrent === 'current');
+            const toggleProps = {
+                'aria-label': `${label} submenu`,
+                'aria-expanded': isOpen.value ? 'true' : 'false',
+                ref: toggleButton,
+                onClick: () => {
+                    isOpen.value = !isOpen.value;
+                },
+            };
+
+            const itemChildren: VNode[] = [];
+            const icon = navigationItemIcon(props.attributes);
+
+            if (toggle.openOnClick) {
+                itemChildren.push(
+                    h(
+                        'button',
+                        { ...toggleProps, class: 'wp-block-navigation-item__content wp-block-navigation-submenu__toggle' },
+                        [...(icon === null ? [] : [icon]), h('span', { class: 'wp-block-navigation-item__label' }, label)]
+                    )
+                );
+
+                if (hasItems) {
+                    itemChildren.push(h('span', { class: 'wp-block-navigation__submenu-icon' }, [submenuIcon()]));
+                }
+            } else {
+                const linkProps = buildNavLinkProps(url, opensInNewTab, rel, props.attributes._veNavCurrent === 'current');
+
+                itemChildren.push(h('a', linkProps, [...(icon === null ? [] : [icon]), h('span', { class: 'wp-block-navigation-item__label' }, label)]));
+
+                if (toggle.showToggle && hasItems) {
+                    itemChildren.push(
+                        h(
+                            'button',
+                            { ...toggleProps, class: 'wp-block-navigation__submenu-icon wp-block-navigation-submenu__toggle' },
+                            [submenuIcon()]
+                        )
+                    );
+                }
+            }
+
             const children: VNode[] = slots.default ? (slots.default() as VNode[]) : [];
 
-            return h('li', withStyle({ class: classes }, supports.style), [
-                h('a', linkProps, [
-                    h('span', { class: 'wp-block-navigation-item__label' }, label),
-                ]),
-                h('ul', { class: 'wp-block-navigation__submenu-container' }, children),
-            ]);
+            itemChildren.push(h('ul', { class: 'wp-block-navigation__submenu-container' }, children));
+
+            return h(
+                'li',
+                withStyle({ class: classes, ref: item, onKeydown: onKeyDown, onFocusout: onFocusOut }, supports.style),
+                itemChildren
+            );
         };
     },
 });

@@ -28,17 +28,34 @@
  * `.editor-styles-wrapper<suffix>` — the pre-#M3 behavior — silently
  * stopped matching, because the class never lands on the wrapper itself.)
  *
- * Scope is deliberately limited to `:root`. A theme's hand-authored
- * `themes/{slug}/style.css` can also carry bare `html { … }` / `body { … }`
- * / element rules; those are **not** rewritten here and, in the inline site
- * editor, style the editor shell unscoped (the same bug class #679 fixed
- * for `:root`). Full selector-list scoping is intentionally out of scope
- * for this pass to avoid a fragile in-house CSS parser in a rendering path;
- * it is tracked as a follow-up.
+ * `body` is mapped to the canvas too, as Gutenberg's `transformStyles`
+ * does (#1232). Since cms-framework#479 the emitter prints a theme's
+ * top-level styles (body font, colours, size) on `:root :where(body)`,
+ * as WordPress 6.6+ does, and keeps only custom properties on `:root`.
+ * Rewriting just the `:root` would leave `.editor-styles-wrapper
+ * :where(body)`, which matches nothing. So, in selectors only:
+ *
+ * - `:root :where(body)` becomes `.editor-styles-wrapper`, (0, 1, 0) both.
+ * - A `body` type selector on its own (`body`, `body .x`, `:where(body)`)
+ *   becomes `.editor-styles-wrapper`, so `:where(body)` keeps its zero
+ *   specificity. A bare `body` rises from (0, 0, 1) to (0, 1, 0), as in
+ *   Gutenberg.
+ * - A compound `body.home` / `body[…]` / `body:…` is left alone.
+ *
+ * The bare `:root` mapping is unchanged, so older emitter output, which
+ * put the top-level styles on `:root`, still scopes the same way.
+ *
+ * `html { … }` and other element rules in a theme's hand-authored
+ * `themes/{slug}/style.css` are still **not** rewritten and, in the inline
+ * site editor, style the editor shell unscoped. Full selector-list scoping
+ * is intentionally out of scope to avoid a fragile in-house CSS parser in
+ * a rendering path.
  *
  * The rewrite deliberately skips `:root` occurrences inside comments,
  * quoted strings, and unquoted `url()` values, so a `content` string or
- * an SVG data URI carrying its own `<style>` survives untouched.
+ * an SVG data URI carrying its own `<style>` survives untouched. `body`
+ * is only rewritten in a selector, never in a declaration value such as
+ * `font-family: body`.
  */
 
 /**
@@ -60,13 +77,35 @@ const IDENT_CHAR = /[A-Za-z0-9_-]/;
 /** Opening of a `url()` value, in either case. */
 const URL_FUNCTION = /^url\($/i;
 
+/** The `body` type selector. */
+const BODY_SELECTOR = 'body';
+
 /**
- * Replaces every `:root` selector in the given CSS with the canvas
+ * `:root :where(body)` — the selector cms-framework's emitter prints a
+ * theme's top-level styles on since cms-framework#479.
+ */
+const ROOT_WHERE_BODY = /^:root\s+:where\(\s*body\s*\)/i;
+
+/** Characters that can come right before a standalone `body` selector. */
+const SELECTOR_BOUNDARY_BEFORE = /[\s,>+~(]/;
+
+/** Characters that can come right after a standalone `body` selector. */
+const SELECTOR_BOUNDARY_AFTER = /[\s,>+~){]/;
+
+/**
+ * At-rules whose block holds rules rather than declarations, so the
+ * selectors inside them are still selectors.
+ */
+const GROUPING_AT_RULE = /^@(?:-[a-z]+-)?(?:media|supports|container|layer|scope|document|starting-style)\b/i;
+
+/**
+ * Replaces every `:root` selector, and every `:root :where(body)` and
+ * standalone `body` selector (#1232), in the given CSS with the canvas
  * scope selector.
  *
  * @param css Raw CSS from the global-styles endpoint.
  *
- * @return CSS with `:root` rewritten to {@see CANVAS_SCOPE_SELECTOR}.
+ * @return CSS with `:root` and `body` rewritten to {@see CANVAS_SCOPE_SELECTOR}.
  */
 export function scopeGlobalStylesCss(css: string): string {
     if (css === '') {
@@ -76,8 +115,57 @@ export function scopeGlobalStylesCss(css: string): string {
     let out = '';
     let index = 0;
 
+    // One entry per open block: true for a declaration block, false for a
+    // grouping at-rule whose block holds rules. `body` is only a selector
+    // outside declaration blocks.
+    const blocks: boolean[] = [];
+    let preludeStart = 0;
+    const inSelector = (): boolean => blocks.length === 0 || !blocks[blocks.length - 1];
+
     while (index < css.length) {
         const char = css[index];
+
+        if (char === '{') {
+            const prelude = css
+                .slice(preludeStart, index)
+                .replace(/\/\*[\s\S]*?\*\//g, '')
+                .trim();
+            blocks.push(!inSelector() || !GROUPING_AT_RULE.test(prelude));
+            preludeStart = index + 1;
+            out += char;
+            index += 1;
+
+            continue;
+        }
+
+        if (char === '}') {
+            blocks.pop();
+            preludeStart = index + 1;
+            out += char;
+            index += 1;
+
+            continue;
+        }
+
+        if (char === ';' && inSelector()) {
+            preludeStart = index + 1;
+            out += char;
+            index += 1;
+
+            continue;
+        }
+
+        // A standalone `body` type selector (#1232).
+        if (
+            (char === 'b' || char === 'B') &&
+            inSelector() &&
+            isStandaloneBodySelector(css, index)
+        ) {
+            out += CANVAS_SCOPE_SELECTOR;
+            index += BODY_SELECTOR.length;
+
+            continue;
+        }
 
         // Skip block comments wholesale — `:root` mentioned in the
         // emitter's own annotations must not be rewritten.
@@ -149,6 +237,21 @@ export function scopeGlobalStylesCss(css: string): string {
                 continue;
             }
 
+            // `:root :where(body)`, the emitter's top-level styles rule
+            // since cms-framework#479, is the canvas surface itself.
+            const rootWhereBody = inSelector() ? ROOT_WHERE_BODY.exec(css.slice(index)) : null;
+
+            if (rootWhereBody !== null) {
+                const after = css[index + rootWhereBody[0].length];
+
+                if (after === undefined || SELECTOR_BOUNDARY_AFTER.test(after)) {
+                    out += CANVAS_SCOPE_SELECTOR;
+                    index += rootWhereBody[0].length;
+
+                    continue;
+                }
+            }
+
             // Bare `:root`.
             out += CANVAS_SCOPE_SELECTOR;
             index += ROOT_SELECTOR.length;
@@ -161,6 +264,32 @@ export function scopeGlobalStylesCss(css: string): string {
     }
 
     return out;
+}
+
+/**
+ * Reports whether a standalone `body` type selector starts at `index`:
+ * `body` matched case-insensitively, with a selector boundary (start of
+ * input, whitespace, `,`, a combinator or `(`) before it and a boundary
+ * or the end of input after it. A compound `body.home`, an identifier
+ * like `bodyx` or `.body` doesn't match.
+ *
+ * @param css   CSS being scanned.
+ * @param index Index of the `b` believed to open the selector.
+ *
+ * @return True when `body` is a standalone selector at `index`.
+ */
+function isStandaloneBodySelector(css: string, index: number): boolean {
+    if (css.slice(index, index + BODY_SELECTOR.length).toLowerCase() !== BODY_SELECTOR) {
+        return false;
+    }
+
+    if (index > 0 && !SELECTOR_BOUNDARY_BEFORE.test(css[index - 1])) {
+        return false;
+    }
+
+    const after = css[index + BODY_SELECTOR.length];
+
+    return after === undefined || SELECTOR_BOUNDARY_AFTER.test(after);
 }
 
 /**

@@ -44,6 +44,7 @@ import { stampLayoutScopes } from './support/layoutContainer';
 import { stampNavigationCurrent } from './support/navigationCurrent';
 import { stampPhotoGridScopes } from './support/photoGrid';
 import { stampResponsiveScopes } from './support/responsive';
+import { stampNavigationContext } from './support/navigationSubmenu';
 import { stampSocialLinksContext } from './support/socialLinks';
 import { stampTabIds } from './support/tabIds';
 import {
@@ -280,12 +281,16 @@ export const BlockTree = defineComponent({
             // host-supplied URL, after every inliner so links from
             // template parts and patterns take part.
             // Social Icons (#1023) — hand each parent's settings to its icons.
+            // Navigation submenus (#1228) — hand each navigation's submenu
+            // settings to the submenus below it.
             // Tab ids (#1057) — unique across the tree, after every inliner
             // so sections from template parts, patterns and query rows take
             // part.
             return stampTabIds(
-                stampSocialLinksContext(
-                    stampNavigationCurrent(stampHeadingAnchors(withQueries), props.currentUrl)
+                stampNavigationContext(
+                    stampSocialLinksContext(
+                        stampNavigationCurrent(stampHeadingAnchors(withQueries), props.currentUrl)
+                    )
                 )
             );
         });

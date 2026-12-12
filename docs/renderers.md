@@ -652,6 +652,41 @@ text, and the overlay fills in `:current` and `:total` as a gallery steps.
 `getLightboxLabels()` returns the set in effect, and the `LightboxLabels`
 type is exported too. Blade translates the same strings through `__()`.
 
+### Carousel
+
+*Since v1.22.0 (#1127)* — `artisanpack/carousel` renders the same markup as
+Blade: a labelled region, slides labelled ":current of :total", and hidden
+controls. The arrows, dots, keyboard, swipe and autoplay come from the Blade
+package's `frontend/interactivity.js`, and the layout from
+`frontend/carousel.css`, so load both on pages that render one. Without the
+script the track stays a scroll-snap strip with the controls hidden.
+
+The labels are English by default. Pass your translations to
+`setCarouselLabels()` before the first render:
+
+```tsx
+import { setCarouselLabels } from '@artisanpack-ui/visual-editor-renderer-react';
+
+setCarouselLabels({
+    region: 'Karussell',
+    carousel: 'Karussell',
+    slide: 'Folie',
+    slidePosition: ':current von :total',
+    previous: 'Vorherige Folie',
+    next: 'Nächste Folie',
+    dots: 'Folie wählen',
+    dot: 'Zu Folie :index',
+    pause: 'Pause',
+    play: 'Abspielen',
+});
+```
+
+`region` is the carousel's label when the block sets no aria-label;
+`carousel` and `slide` are the `aria-roledescription` values. The script
+fills in `:index` on each dot. As with the lightbox, a key you leave out
+keeps its default, `setCarouselLabels()` with no argument restores them all,
+and `getCarouselLabels()` and the `CarouselLabels` type are exported too.
+
 ### Navigation overlay
 
 *Since v1.13.0 (#804).* The React and Vue renderers render
@@ -744,6 +779,36 @@ Only the renderer creates the overlay-content block
 (`artisanpack/navigation-overlay-content`); a stored block with that name
 is dropped and never rendered.
 
+### Navigation item icons
+
+*Since v1.22.0 (#1229)* — a Navigation Link or Submenu can carry an
+`icon` (`{ set, name }`, the Icon block's reference shape). All three
+renderers print it inside the item's link, before the label:
+
+```html
+<a class="wp-block-navigation-item__content" href="/design">
+    <span class="wp-block-navigation-item__icon" aria-hidden="true"><svg …></svg></span>
+    <span class="wp-block-navigation-item__label">Design</span>
+</a>
+```
+
+The SVG comes from the icon registry on the server. Blade resolves it
+while rendering. The React and Vue renderers print the `_resolvedIconSvg`
+attribute, so run the tree through `NavigationIconResolver` before you
+pass it to `<BlockTree>`, after resolving the navigation's menu items:
+
+```php
+use ArtisanPackUI\VisualEditor\Services\Icon\NavigationIconResolver;
+
+$tree = app(NavigationIconResolver::class)->stampTree($tree);
+```
+
+`stampTree()` always re-resolves from `icon`, so a `_resolvedIconSvg`
+saved in the tree is replaced. An icon that doesn't resolve renders
+nothing. The renderers only line the icon up with the label (and size it
+to the text by default); style `.wp-block-navigation-item__icon` in your
+theme.
+
 ---
 
 ## 3. Vue renderer
@@ -780,8 +845,9 @@ overlay content in the named `overlay` slot instead of the default slot.
 
 The [styles `<BlockTree>` prints](#styles-blocktree-prints) and the
 [breakpoint setup](#breakpoints) are the same too. In templates, pass the
-1.15 props in kebab case, and import `setBreakpoints` and
-[`setLightboxLabels`](#image-lightbox) from the Vue package:
+1.15 props in kebab case, and import `setBreakpoints`,
+[`setLightboxLabels`](#image-lightbox) and
+[`setCarouselLabels`](#carousel) from the Vue package:
 
 ```vue
 <BlockTree

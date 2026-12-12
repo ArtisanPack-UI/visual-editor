@@ -1,6 +1,7 @@
 @php
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\BlockSupports;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationCurrentState;
+	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationItemIcon;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\UrlSanitizer;
 
 	$label      = isset( $attributes['label'] ) && is_string( $attributes['label'] ) ? $attributes['label'] : '';
@@ -31,8 +32,38 @@
 	if ( NavigationCurrentState::CURRENT === $currentState ) {
 		$linkAttrs .= ' aria-current="page"';
 	}
+
+	// #1228 — WordPress parity (`render_block_core_navigation_submenu()`):
+	// the parent navigation's `showSubmenuIcon` and submenu visibility
+	// arrive as `_veNavigation`, stamped by BlockRenderer. `click` renders
+	// the parent item as the toggle button; otherwise the link is followed
+	// by a chevron toggle when the icon is on. A submenu outside a
+	// navigation has no context and renders the link alone, as in
+	// WordPress. The toggle needs something to open, so it's left out
+	// when the submenu renders no items.
+	$navigationContext = is_array( $attributes['_veNavigation'] ?? null ) ? $attributes['_veNavigation'] : [];
+	$showSubmenuIcon   = true === ( $navigationContext['showSubmenuIcon'] ?? false );
+	$visibility        = in_array( $navigationContext['submenuVisibility'] ?? null, [ 'hover', 'click', 'always' ], true )
+		? $navigationContext['submenuVisibility']
+		: 'hover';
+	$openOnClick = 'click' === $visibility;
+	$hasItems    = '' !== trim( $innerBlocksHtml );
+
+	$modeClasses = match ( true ) {
+		$openOnClick                               => [ 'open-on-click' ],
+		'hover' === $visibility && $showSubmenuIcon => [ 'open-on-hover-click' ],
+		'always' === $visibility                   => [ 'open-always' ],
+		default                                    => [],
+	};
+
+	$toggleLabel = $label . ' submenu';
+	$submenuIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" focusable="false"><path d="M1.50002 4L6.00002 8L10.5 4" stroke-width="1.5"></path></svg>';
 @endphp
-<li{!! BlockSupports::wrapperAttrs( $attributes, [ 'wp-block-navigation-item', 'wp-block-navigation-submenu', 'has-child', ...$currentClasses ] ) !!}>
-	<a class="wp-block-navigation-item__content"{!! $linkAttrs !!}><span class="wp-block-navigation-item__label">{{ $label }}</span></a>
+<li{!! BlockSupports::wrapperAttrs( $attributes, [ 'wp-block-navigation-item', 'wp-block-navigation-submenu', 'has-child', ...$modeClasses, ...$currentClasses ] ) !!}>
+@if ( $openOnClick )
+	<button aria-label="{{ $toggleLabel }}" class="wp-block-navigation-item__content wp-block-navigation-submenu__toggle" aria-expanded="false">{!! NavigationItemIcon::html( $attributes ) !!}<span class="wp-block-navigation-item__label">{{ $label }}</span></button>@if ( $hasItems )<span class="wp-block-navigation__submenu-icon">{!! $submenuIcon !!}</span>@endif
+@else
+	<a class="wp-block-navigation-item__content"{!! $linkAttrs !!}>{!! NavigationItemIcon::html( $attributes ) !!}<span class="wp-block-navigation-item__label">{{ $label }}</span></a>@if ( $showSubmenuIcon && $hasItems )<button aria-label="{{ $toggleLabel }}" class="wp-block-navigation__submenu-icon wp-block-navigation-submenu__toggle" aria-expanded="false">{!! $submenuIcon !!}</button>@endif
+@endif
 	<ul class="wp-block-navigation__submenu-container">{!! $innerBlocksHtml !!}</ul>
 </li>

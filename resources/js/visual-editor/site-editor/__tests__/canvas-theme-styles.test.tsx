@@ -40,6 +40,19 @@ describe('CanvasThemeStyles', () => {
         expect(style.textContent).not.toContain(':root');
     });
 
+    it('scopes the emitter\'s `:root :where(body)` top-level styles to the canvas surface (#1232)', () => {
+        USE_THEME_GLOBAL_STYLES_CSS.mockReturnValue(
+            ':root { --wp--preset--font-family--sans: Inter; }\n:root :where(body) { font-family: var(--wp--preset--font-family--sans); }'
+        );
+
+        render(<CanvasThemeStyles apiBase="/visual-editor/api" />);
+
+        expect(screen.getByTestId('ap-canvas-theme-styles').textContent).toBe(
+            `${CANVAS_SCOPE_SELECTOR} { --wp--preset--font-family--sans: Inter; }\n` +
+                `${CANVAS_SCOPE_SELECTOR} { font-family: var(--wp--preset--font-family--sans); }`
+        );
+    });
+
     it('renders nothing while the fetch is in flight', () => {
         USE_THEME_GLOBAL_STYLES_CSS.mockReturnValue(undefined);
 

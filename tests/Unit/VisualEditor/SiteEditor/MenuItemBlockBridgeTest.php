@@ -629,3 +629,33 @@ describe( 'blocksToItemSpecs() — defensive coercion (1.12.0)', function (): vo
 			->and( $specs[1]['attributes']['label'] )->toBe( '7' );
 	} );
 } );
+
+describe( 'navigation item icon (#1229)', function (): void {
+	it( 'stores an icon in block_attributes through the content.raw save path and restores it on read', function (): void {
+		$bridge = new MenuItemBlockBridge();
+		$icon   = [ 'set' => 'fas', 'name' => 'house' ];
+
+		$raw = $bridge->blocksToRaw( [
+			[
+				'name'        => 'core/navigation-submenu',
+				'attributes'  => [ 'label' => 'Services', 'icon' => $icon ],
+				'innerBlocks' => [
+					[ 'name' => 'core/navigation-link', 'attributes' => [ 'label' => 'Design', 'url' => '/design', 'icon' => $icon ], 'innerBlocks' => [] ],
+				],
+			],
+		] );
+
+		$specs = $bridge->blocksToItemSpecs( $bridge->rawToBlocks( $raw ) );
+
+		expect( $specs[0]['attributes']['block_attributes'] )->toBe( [ 'icon' => $icon ] )
+			->and( $specs[0]['children'][0]['attributes']['block_attributes'] )->toBe( [ 'icon' => $icon ] );
+
+		$blocks = $bridge->itemsToBlocks( [
+			(object) [ 'id' => 1, 'parent_id' => null, 'position' => 0, ...$specs[0]['attributes'] ],
+			(object) [ 'id' => 2, 'parent_id' => 1, 'position' => 0, ...$specs[0]['children'][0]['attributes'] ],
+		] );
+
+		expect( $blocks[0]['attributes']['icon'] )->toBe( $icon )
+			->and( $blocks[0]['innerBlocks'][0]['attributes']['icon'] )->toBe( $icon );
+	} );
+} );

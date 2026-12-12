@@ -26,6 +26,7 @@ use ArtisanPackUI\VisualEditor\Registries\DynamicBlockRegistry;
 use ArtisanPackUI\VisualEditor\Responsive\BreakpointRegistry;
 use ArtisanPackUI\VisualEditor\Services\Bindings\BindingContext;
 use ArtisanPackUI\VisualEditor\Services\Bindings\BindingResolver;
+use ArtisanPackUI\VisualEditor\Services\Icon\NavigationIconResolver;
 use ArtisanPackUI\VisualEditor\Support\BlockMarkupHydrator;
 use ArtisanPackUI\VisualEditor\Support\BlockShape;
 use ArtisanPackUI\VisualEditor\Support\ResolvedAttributes;
@@ -584,6 +585,7 @@ class BlockRenderer
 		$attributes      = $this->normalizeAttributes( $block['attributes'] ?? [] );
 		$attributes      = $this->stampSiteMeta( $name, $attributes );
 		$attributes      = $this->stampLoginout( $name, $attributes );
+		$attributes      = $this->stampNavigationIcon( $name, $attributes );
 
 		// `ap.visualEditor.beforeRender` — last chance for hosts and
 		// extension packages to mutate the attributes a block will render
@@ -601,7 +603,10 @@ class BlockRenderer
 
 		$innerBlocks     = $this->normalizeInnerBlocks( $block['innerBlocks'] ?? [] );
 		$innerBlocks     = $this->stampSocialLinksContext( $name, $attributes, $innerBlocks );
+		$innerBlocks     = $this->stampNavigationContext( $name, $attributes, $innerBlocks );
 		$isLoop          = in_array( $name, self::LOOP_BLOCKS, true );
+
+		[ $attributes, $innerBlocks ] = $this->stampCarouselSlides( $name, $attributes, $innerBlocks );
 
 		if ( $isLoop ) {
 			app( ResponsiveImages::class )->enterLoop();
@@ -665,6 +670,20 @@ class BlockRenderer
 		}
 
 		return $html;
+	}
+
+	/**
+	 * The placeholder a carousel slide prints as its aria-label until the
+	 * carousel numbers it (#1127).
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  string  $nonce  The carousel's `_veCarouselSlides` nonce.
+	 * @param  int     $index  The slide's position among its siblings.
+	 */
+	public static function carouselSlideToken( string $nonce, int $index ): string
+	{
+		return 'ap-carousel-slide-' . $nonce . '-' . $index;
 	}
 
 	/**
@@ -852,6 +871,155 @@ class BlockRenderer
 	}
 
 	/**
+	 * Hands a Navigation block's submenu settings to every Navigation
+	 * Submenu below it as a `_veNavigation` attribute (#1228).
+	 *
+	 * WordPress passes `showSubmenuIcon` and the submenu visibility through
+	 * block context (`providesContext`), but children render before their
+	 * parent here, so the navigation stamps its settings onto its
+	 * submenus, nested ones included, up front instead. The walk stops at
+	 * a nested navigation, which stamps its own subtree when it renders.
+	 * A submenu's own `_veNavigation` is always overwritten, so stored
+	 * content can't forge one.
+	 *
+	 * The visibility follows WordPress's
+	 * `block_core_navigation_submenu_get_submenu_visibility()`: a legacy
+	 * `openSubmenusOnClick` wins when present (`true` → `click`, otherwise
+	 * `hover`), then `submenuVisibility` (`hover`, `click` or `always`),
+	 * then `hover`.
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  string                            $name         The block name.
+	 * @param  array<string, mixed>              $attributes   The navigation's attributes.
+	 * @param  array<int, array<string, mixed>>  $innerBlocks  The navigation's inner blocks.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	protected function stampNavigationContext( string $name, array $attributes, array $innerBlocks ): array
+	{
+		if ( 'core/navigation' !== $name ) {
+			return $innerBlocks;
+		}
+
+		return $this->stampNavigationDescendants( $innerBlocks, $this->navigationSubmenuContext( $attributes ) );
+	}
+
+	/**
+	 * The submenu settings a Navigation block hands to its submenus (#1228).
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  array<string, mixed>  $attributes  The navigation's attributes.
+	 *
+	 * @return array{showSubmenuIcon: bool, submenuVisibility: string}
+	 */
+	protected function navigationSubmenuContext( array $attributes ): array
+	{
+		$showSubmenuIcon = $attributes['showSubmenuIcon'] ?? null;
+		$openOnClick     = $attributes['openSubmenusOnClick'] ?? null;
+		$visibility      = $attributes['submenuVisibility'] ?? null;
+
+		if ( null !== $openOnClick ) {
+			$visibility = true === $openOnClick ? 'click' : 'hover';
+		} elseif ( ! in_array( $visibility, [ 'hover', 'click', 'always' ], true ) ) {
+			$visibility = 'hover';
+		}
+
+		return [
+			'showSubmenuIcon'   => null === $showSubmenuIcon || true === $showSubmenuIcon,
+			'submenuVisibility' => $visibility,
+		];
+	}
+
+	/**
+	 * Stamps `_veNavigation` onto every Navigation Submenu in a subtree,
+	 * stopping at nested navigations (#1228).
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  array<int, array<string, mixed>>                          $blocks   The subtree.
+	 * @param  array{showSubmenuIcon: bool, submenuVisibility: string}  $context  The navigation's submenu settings.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	protected function stampNavigationDescendants( array $blocks, array $context ): array
+	{
+		foreach ( $blocks as $index => $block ) {
+			if ( ! is_array( $block ) ) {
+				continue;
+			}
+
+			$blockName = $block['name'] ?? null;
+
+			if ( 'core/navigation' === $blockName ) {
+				continue;
+			}
+
+			if ( 'core/navigation-submenu' === $blockName ) {
+				$blockAttributes                  = is_array( $block['attributes'] ?? null ) ? $block['attributes'] : [];
+				$blockAttributes['_veNavigation'] = $context;
+				$block['attributes']              = $blockAttributes;
+			}
+
+			if ( is_array( $block['innerBlocks'] ?? null ) && [] !== $block['innerBlocks'] ) {
+				$block['innerBlocks'] = $this->stampNavigationDescendants( $block['innerBlocks'], $context );
+			}
+
+			$blocks[ $index ] = $block;
+		}
+
+		return $blocks;
+	}
+
+	/**
+	 * Prepares a Carousel's slides so they render through the normal
+	 * pipeline (#1127).
+	 *
+	 * Only `carousel-slide` children are kept. Each one gets a
+	 * `_veCarouselSlide` token, which `carousel-slide.blade.php` prints as
+	 * its aria-label, and the carousel gets the token's nonce as
+	 * `_veCarouselSlides`. Once the slides have rendered, the carousel
+	 * replaces each token with the slide's "n of N" label. Rendering the
+	 * slides here, not in the partial, means Block Visibility drops a
+	 * hidden slide (so N counts only the slides on the page), a
+	 * screen-size rule scopes the slide itself, and each slide renders
+	 * once. Both attributes are always overwritten, so stored content
+	 * can't forge them.
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  string                            $name         The block name.
+	 * @param  array<string, mixed>              $attributes   The carousel's attributes.
+	 * @param  array<int, array<string, mixed>>  $innerBlocks  The carousel's inner blocks.
+	 *
+	 * @return array{0: array<string, mixed>, 1: array<int, array<string, mixed>>}
+	 */
+	protected function stampCarouselSlides( string $name, array $attributes, array $innerBlocks ): array
+	{
+		if ( 'artisanpack/carousel' !== $name ) {
+			return [ $attributes, $innerBlocks ];
+		}
+
+		$nonce                           = bin2hex( random_bytes( 6 ) );
+		$attributes['_veCarouselSlides'] = $nonce;
+		$slides                          = [];
+
+		foreach ( $innerBlocks as $innerBlock ) {
+			if ( 'artisanpack/carousel-slide' !== ( $innerBlock['name'] ?? null ) ) {
+				continue;
+			}
+
+			$innerAttributes                     = is_array( $innerBlock['attributes'] ?? null ) ? $innerBlock['attributes'] : [];
+			$innerAttributes['_veCarouselSlide'] = self::carouselSlideToken( $nonce, count( $slides ) );
+			$innerBlock['attributes']            = $innerAttributes;
+			$slides[]                            = $innerBlock;
+		}
+
+		return [ $attributes, $slides ];
+	}
+
+	/**
 	 * Stamps `_resolvedSite*` attributes onto `core/site-*` blocks so the
 	 * block partials can read site title / tagline / URL / logo without
 	 * each one knowing about cms-framework's settings helper.
@@ -925,6 +1093,41 @@ class BlockRenderer
 		];
 
 		return array_merge( $stamped, $attributes );
+	}
+
+	/**
+	 * Stamps `_resolvedIconSvg` onto navigation links and submenus that
+	 * carry an `icon` (#1229), resolved through the icon registry by
+	 * {@see NavigationIconResolver}. The partials print it before the
+	 * item's label.
+	 *
+	 * A pre-existing value wins, as with {@see stampSiteMeta}: saved
+	 * trees reach this pass with their `_resolved*` keys stripped, so only
+	 * a host that passes `trust-resolved` supplies its own (#1096).
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  array<string, mixed>  $attributes
+	 *
+	 * @return array<string, mixed>
+	 */
+	protected function stampNavigationIcon( string $name, array $attributes ): array
+	{
+		if (
+			! in_array( $name, NavigationIconResolver::BLOCKS, true )
+			|| ! isset( $attributes['icon'] )
+			|| array_key_exists( NavigationIconResolver::ATTRIBUTE, $attributes )
+		) {
+			return $attributes;
+		}
+
+		$svg = app( NavigationIconResolver::class )->resolve( $attributes['icon'] );
+
+		if ( '' !== $svg ) {
+			$attributes[ NavigationIconResolver::ATTRIBUTE ] = $svg;
+		}
+
+		return $attributes;
 	}
 
 	/**
@@ -1172,7 +1375,8 @@ class BlockRenderer
 			return $html;
 		}
 
-		$mergedListItem = $this->mergeScopeIntoListItem( $html, $scopeClass, $css );
+		$mergedListItem = $this->mergeScopeIntoListItem( $html, $scopeClass, $css )
+			?? $this->mergeScopeIntoCarouselSlide( $html, $scopeClass, $css );
 
 		if ( null !== $mergedListItem ) {
 			return $mergedListItem;
@@ -1207,20 +1411,63 @@ class BlockRenderer
 	 */
 	protected function mergeScopeIntoListItem( string $html, string $scopeClass, string $css ): ?string
 	{
+		return $this->mergeScopeIntoRoot( $html, 'li', $scopeClass, $css );
+	}
+
+	/**
+	 * Stamp the visibility scope onto a carousel slide's own `<div>` root
+	 * (#1127). The carousel's track lays out and steps through its direct
+	 * slide children, so a `<div>` wrapper would hide the slide from it.
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  string  $html        The rendered block markup.
+	 * @param  string  $scopeClass  The per-block `ve-vis-N` scope class.
+	 * @param  string  $css         The `@media` rules targeting the scope class.
+	 *
+	 * @return string|null The merged markup, or null when the markup is not a single slide root.
+	 */
+	protected function mergeScopeIntoCarouselSlide( string $html, string $scopeClass, string $css ): ?string
+	{
+		if ( 1 !== preg_match( '/^<div\b[^>]*\bclass="[^"]*\bwp-block-artisanpack-carousel-slide\b/i', trim( $html ) ) ) {
+			return null;
+		}
+
+		return $this->mergeScopeIntoRoot( $html, 'div', $scopeClass, $css );
+	}
+
+	/**
+	 * Merge the visibility scope onto a block's single `<{$tag}>` root:
+	 * the scope class joins the root's first `class` attribute, the
+	 * `data-ve-vis-scope` marker is added, and the `<style>` rules become
+	 * the root's last child.
+	 *
+	 * @since 1.22.0 Extracted from {@see self::mergeScopeIntoListItem()}.
+	 *
+	 * @param  string  $html        The rendered block markup.
+	 * @param  string  $tag         The root element's tag name (`li`, `div`).
+	 * @param  string  $scopeClass  The per-block `ve-vis-N` scope class.
+	 * @param  string  $css         The `@media` rules targeting the scope class.
+	 *
+	 * @return string|null The merged markup, or null when the markup is not a single `<{$tag}>` root.
+	 */
+	protected function mergeScopeIntoRoot( string $html, string $tag, string $scopeClass, string $css ): ?string
+	{
 		$trimmed = trim( $html );
+		$quoted  = preg_quote( $tag, '/' );
 
-		if ( 1 !== preg_match( '/^<li(?=[\s>\/])/i', $trimmed ) ) {
+		if ( 1 !== preg_match( '/^<' . $quoted . '(?=[\s>\/])/i', $trimmed ) ) {
 			return null;
 		}
 
-		if ( 1 !== preg_match( '/<\/li\s*>$/i', $trimmed, $closeTag ) ) {
+		if ( 1 !== preg_match( '/<\/' . $quoted . '\s*>$/i', $trimmed, $closeTag ) ) {
 			return null;
 		}
 
-		// Walk every `<li` / `</li` token so a run of sibling `<li>`s
+		// Walk every opening / closing tag token so a run of siblings
 		// (`<li>a</li><li>b</li>`) is rejected: the depth may only
 		// return to zero on the final closing tag.
-		preg_match_all( '/<(\/?)li(?=[\s>\/])/i', $trimmed, $tokens, PREG_SET_ORDER );
+		preg_match_all( '/<(\/?)' . $quoted . '(?=[\s>\/])/i', $trimmed, $tokens, PREG_SET_ORDER );
 
 		$depth     = 0;
 		$lastIndex = count( $tokens ) - 1;
@@ -1237,7 +1484,7 @@ class BlockRenderer
 			return null;
 		}
 
-		$openTag = $this->parseOpeningTagAttributes( $trimmed, 3 );
+		$openTag = $this->parseOpeningTagAttributes( $trimmed, 1 + strlen( $tag ) );
 
 		if ( null === $openTag ) {
 			return null;
@@ -1269,7 +1516,8 @@ class BlockRenderer
 		$inner = substr( $trimmed, $openTag['end'] + 1, -strlen( $closeTag[0] ) );
 
 		return sprintf(
-			'<li%s data-ve-vis-scope>%s<style>%s</style>%s',
+			'<%s%s data-ve-vis-scope>%s<style>%s</style>%s',
+			$tag,
 			$attributes,
 			$inner,
 			$css,

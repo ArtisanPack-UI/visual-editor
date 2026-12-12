@@ -63,3 +63,14 @@ it( 'drops a width that is not a plain length', function (): void {
 it( 'leaves a button without a width unchanged', function (): void {
 	expect( renderButtonBlock( [] ) )->toContain( '<div class="wp-block-button">' );
 } );
+
+it( 'sizes a 100% button in a vertical Buttons block', function ( string $stylesheet ): void {
+	$css = (string) file_get_contents( $stylesheet );
+
+	expect( preg_replace( '/\s+/', ' ', $css ) )
+		->toContain( '.wp-block-buttons.is-vertical > .wp-block-button.wp-block-button__width-100 { width: 100%; }' );
+} )->with( [
+	'front end' => [ dirname( __DIR__, 2 ) . '/resources/assets/block-library/style.css' ],
+	'editor'    => [ dirname( __DIR__, 4 ) . '/resources/js/visual-editor/blocks/button/button.css' ],
+] );
+

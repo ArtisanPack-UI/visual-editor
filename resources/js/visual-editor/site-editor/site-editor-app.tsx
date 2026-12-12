@@ -84,6 +84,7 @@ import {
 import { TopBar } from '../editor/top-bar';
 import { registerNavigationBlockGap } from '../editor/navigation-block-gap';
 import { registerNavigationCollapseBreakpoint } from '../editor/with-navigation-collapse-breakpoint';
+import { registerNavigationItemIcon } from '../editor/with-navigation-item-icon';
 import { registerSyncedPatternIndicator } from '../editor/synced-pattern-indicator';
 import { registryFromSnapshot, setResponsiveRegistry } from '../responsive/registry';
 import type { BreakpointRegistrySnapshot } from '../responsive/types';
@@ -237,6 +238,8 @@ function ensureEditorBoot(): void {
     registerNavigationBlockGap();
     // #977 — `core/navigation`'s "Collapse below" control + canvas preview.
     registerNavigationCollapseBreakpoint();
+    // #1229 — the navigation link / submenu Icon control + canvas preview.
+    registerNavigationItemIcon();
 
     // #649 — register the background-controls BlockEdit HOC so external
     // packages can contribute panels to any block that opts into a

@@ -843,30 +843,7 @@ class IconBlock extends DynamicBlock
 	 */
 	private function prepareInlineSvg( string $svg ): string
 	{
-		// Single-pass rewrite of the opening `<svg …>` tag: strip every
-		// existing `width`/`height` attribute, then prepend the wrapper-
-		// fill pair. Doing this in two preg_replace calls leaks duplicate
-		// attributes when both are present, because `preg_replace` won't
-		// match a second `width|height` inside the same `<svg …>` opener
-		// once its lazy-match starting cursor has advanced past it.
-		return preg_replace_callback(
-			'/<svg\b([^>]*)>/i',
-			static function ( array $match ): string {
-				// Match any value quoting style — `width="24"`, `width='24'`,
-				// or unquoted `width=24` — so an admin-uploaded set with an
-				// HTML-lenient SVG can't smuggle a duplicate sizing attr
-				// past the rewrite.
-				$attrs = preg_replace(
-					'/\s+(width|height)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i',
-					'',
-					$match[1],
-				) ?? $match[1];
-
-				return '<svg width="100%" height="100%"' . $attrs . '>';
-			},
-			$svg,
-			1,
-		) ?? $svg;
+		return IconSvgResolver::fillWrapper( $svg );
 	}
 
 	private function formatNumber( float $value ): string

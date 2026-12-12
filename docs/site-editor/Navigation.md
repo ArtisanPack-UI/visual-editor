@@ -191,6 +191,27 @@ pass the CSS-value whitelist. In Blade, the block's own
 `customTextColor` / `customBackgroundColor` go through the same
 whitelist.
 
+### Submenu toggles
+
+Since 1.22, every renderer passes the block's `showSubmenuIcon` and
+submenu visibility to each submenu below it, nested ones included, and
+renders WordPress's toggle (#1228). The older `openSubmenusOnClick`
+attribute wins over `submenuVisibility` when a block still has it.
+
+| Setting | Submenu item | Parent item |
+|---|---|---|
+| Hover, icon on (the default) | `open-on-hover-click` | The link, then a `wp-block-navigation-submenu__toggle` button with the chevron and `aria-label="{Label} submenu"`. |
+| Click | `open-on-click` | A `wp-block-navigation-item__content wp-block-navigation-submenu__toggle` button holding the label, then the chevron in a `wp-block-navigation__submenu-icon` span. |
+| Always | `open-always` | The link, then the toggle button while the icon is on. |
+| Hover, icon off | — | The link alone; the submenu opens on hover and focus. |
+
+A submenu with no items gets no toggle. A toggle reports `aria-expanded`
+and opening it closes any open sibling. Escape closes the innermost open
+submenu and returns focus to its toggle, and a click outside or focus
+leaving the item closes it. Blade drives this from the navigation's
+inline script, which also loads for an `overlayMenu: 'never'` navigation
+that has toggles; React and Vue use component state.
+
 ---
 
 ## 5. The nav editor UI

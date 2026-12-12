@@ -275,6 +275,12 @@
 .wp-block-buttons.is-vertical > .wp-block-button.wp-block-button__width-75 {
   width: 75%;
 }
+/* A 100% button in a vertical Buttons block (#1235): upstream has rules for
+   25/50/75 only, so the generic rule above (which reads an unset
+   --wp--block-button--width) leaves 100% at its content width. */
+.wp-block-buttons.is-vertical > .wp-block-button.wp-block-button__width-100 {
+  width: 100%;
+}
 
 .wp-block-button.is-style-squared,
 .wp-block-button__link.wp-block-button.is-style-squared {
@@ -2532,6 +2538,24 @@ ul {
 }
 .wp-block-navigation .wp-block-navigation-item__content.wp-block-navigation-item__content {
   color: inherit;
+}
+/* #1229 — an item with an icon lines the icon up with its label. The
+   icon defaults to the text size; themes size and style it (a tile, a
+   colour) through `.wp-block-navigation-item__icon`. The content rule
+   matches the specificity of the block library's `display: block` above
+   and follows it; the icon rule is `:where()`-wrapped so any theme rule
+   wins. Mirrors resources/js/visual-editor/blocks/navigation/navigation.css
+   and the React / Vue layout baseline. */
+.wp-block-navigation .wp-block-navigation-item__content:where(:has(> .wp-block-navigation-item__icon)) {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+:where(.wp-block-navigation-item__icon) {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
 }
 .wp-block-navigation.has-text-decoration-underline .wp-block-navigation-item__content {
   text-decoration: underline;
