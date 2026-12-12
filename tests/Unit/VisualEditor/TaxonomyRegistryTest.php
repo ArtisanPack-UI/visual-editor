@@ -99,3 +99,64 @@ it( 'omits postTypes when none survive', function (): void {
 		[ 'slug' => 'genre', 'label' => 'Genre', 'plural' => 'Genres' ],
 	] );
 } );
+
+describe( 'ap.visualEditor.taxonomies filter (#1238)', function (): void {
+	afterEach( function (): void {
+		removeAllFilters( TaxonomyRegistry::FILTER );
+	} );
+
+	it( 'adds contributed taxonomies after the defaults when the config is empty', function (): void {
+		config()->set( 'artisanpack.visual-editor.taxonomies', [] );
+
+		addFilter( TaxonomyRegistry::FILTER, function ( array $taxonomies ): array {
+			$taxonomies['portfolio-category'] = [ 'label' => 'Portfolio Category', 'postTypes' => [ 'portfolio' ] ];
+
+			return $taxonomies;
+		} );
+
+		expect( array_column( TaxonomyRegistry::fromConfig(), 'slug' ) )
+			->toBe( [ 'category', 'post_tag', 'portfolio-category' ] )
+			->and( TaxonomyRegistry::fromConfig()[2] )->toBe( [
+				'slug'      => 'portfolio-category',
+				'label'     => 'Portfolio Category',
+				'plural'    => 'Portfolio Categories',
+				'postTypes' => [ 'portfolio' ],
+			] );
+	} );
+
+	it( 'lets a config entry win over a contributed one with the same slug', function (): void {
+		config()->set( 'artisanpack.visual-editor.taxonomies', [ 'genre' => 'Genre' ] );
+
+		addFilter( TaxonomyRegistry::FILTER, function ( array $taxonomies ): array {
+			$taxonomies['genre'] = 'Contributed Genre';
+			$taxonomies['topic'] = 'Topic';
+
+			return $taxonomies;
+		} );
+
+		expect( TaxonomyRegistry::fromConfig() )->toBe( [
+			[ 'slug' => 'genre', 'label' => 'Genre', 'plural' => 'Genres' ],
+			[ 'slug' => 'topic', 'label' => 'Topic', 'plural' => 'Topics' ],
+		] );
+	} );
+
+	it( 'ignores a filter that returns a non-array', function (): void {
+		config()->set( 'artisanpack.visual-editor.taxonomies', [ 'genre' => 'Genre' ] );
+
+		addFilter( TaxonomyRegistry::FILTER, fn (): string => 'nope' );
+
+		expect( array_column( TaxonomyRegistry::fromConfig(), 'slug' ) )->toBe( [ 'genre' ] );
+	} );
+
+	it( 'drops contributed entries with unsafe slugs', function (): void {
+		config()->set( 'artisanpack.visual-editor.taxonomies', [ 'genre' => 'Genre' ] );
+
+		addFilter( TaxonomyRegistry::FILTER, function ( array $taxonomies ): array {
+			$taxonomies['../evil'] = 'Evil';
+
+			return $taxonomies;
+		} );
+
+		expect( array_column( TaxonomyRegistry::fromConfig(), 'slug' ) )->toBe( [ 'genre' ] );
+	} );
+} );

@@ -114,7 +114,7 @@ function parseFromElement(
 
 /**
  * Returns the cms-framework content types stamped onto the mount
- * element. Falls back to `[post, page]` when the attribute is missing
+ * element (the post editor's, else the site editor's). Falls back to `[post, page]` when the attribute is missing
  * (the conventional cms-framework defaults), so the inserter always
  * surfaces at least one variation per common content type even in dev
  * environments where the attribute hasn't been wired up yet.
@@ -125,10 +125,24 @@ export function getContentTypes(): ReadonlyArray<ContentTypeDescriptor> {
     if (cached === undefined) {
         cached = typeof document === 'undefined'
             ? null
-            : parseFromElement(document.querySelector('[data-ap-visual-editor]'));
+            : parseFromElement(document.querySelector('[data-ap-visual-editor]')) ??
+              parseFromElement(document.querySelector('[data-ap-site-editor]'));
     }
 
     return cached ?? fallbackTypes();
+}
+
+/**
+ * Whether the host published its content types. `false` means
+ * {@see getContentTypes} is serving the built-in `[post, page]`
+ * fallback, so a type missing from it may still exist on the server.
+ *
+ * @since 1.22.1
+ */
+export function hasHostContentTypes(): boolean {
+    getContentTypes();
+
+    return cached !== null && cached !== undefined;
 }
 
 /**

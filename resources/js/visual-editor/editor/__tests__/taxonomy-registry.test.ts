@@ -14,7 +14,9 @@ vi.mock( '../content-type-registry', () => ( {
         { slug: 'post', plural: 'posts', label: 'Post' },
         { slug: 'page', plural: 'pages', label: 'Page' },
         { slug: 'package', plural: 'packages', label: 'Package' },
+        { slug: 'video', plural: 'videos', label: 'Video' },
     ],
+    hasHostContentTypes: () => true,
 } ) );
 
 import {
@@ -171,6 +173,18 @@ describe( 'getTaxonomiesForPostType (#1029)', () => {
         expect( slugs( 'packages' ) ).toEqual( [ 'library' ] );
         expect( slugs( 'package' ) ).toEqual( [ 'library' ] );
         expect( slugs( 'pages' ) ).toEqual( [] );
+    } );
+
+    it( 'matches a taxonomy bound to the plural slug of a content type (#1238)', () => {
+        mount( 'data-ap-visual-editor', [
+            { slug: 'video-topic', label: 'Video Topic', postTypes: [ 'videos' ] },
+            { slug: 'portfolio-category', label: 'Portfolio Category', postTypes: [ 'portfolio' ] },
+        ] );
+
+        expect( slugs( 'video' ) ).toEqual( [ 'video-topic' ] );
+        expect( slugs( 'videos' ) ).toEqual( [ 'video-topic' ] );
+        expect( slugs( 'portfolio' ) ).toEqual( [ 'portfolio-category' ] );
+        expect( slugs( 'post' ) ).toEqual( [] );
     } );
 
     it( 'drops invalid postTypes values', () => {

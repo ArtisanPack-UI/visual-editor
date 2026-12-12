@@ -12,6 +12,7 @@ import { createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import { registerHookAliases } from '../support/hook-aliases';
+import { ensureEditorRegistries } from './registry-bootstrap';
 
 // Install #664 hook-name aliases at module load — before any first-party
 // or downstream block registration runs — so subscribers using the old
@@ -557,11 +558,13 @@ export function mountEditor(
         installLocaleData(localeData);
     }
 
-    const ready = Promise.all([
+    // #1238 — a host mount missing the registry `data-*` attributes gets
+    // them fetched and stamped before the app's modules read them.
+    const ready = ensureEditorRegistries(host, config.apiBase).then(() => Promise.all([
         import('./editor-app'),
         // Lazy, like the app: the registry pulls in `@wordpress/blocks`.
         blockStyles !== undefined ? import('../block-style-registry') : null,
-    ]).then(
+    ])).then(
         ([{ EditorApp }, registry]) => {
             // If the host unmounted before the dynamic import resolved,
             // `ROOT_SYMBOL` will have been cleared — skip the render.

@@ -391,7 +391,9 @@ The `category` and `post_tag` defaults mirror WordPress core's built-in public t
 'package' => [ 'label' => 'Package', 'postTypes' => [ 'post' ] ],
 ```
 
-Without `postTypes`, a custom taxonomy is offered for every post type. `category` and `post_tag` are always offered for `post` only, because their term ids come from cms-framework's post tables. The values are the same slugs the Query Loop's Post type picker uses, and a block saved with the plural (`posts`) is matched by its singular. `postTypes` doesn't affect `post-terms`.
+Without `postTypes`, a custom taxonomy is offered for every post type. `category` and `post_tag` are always offered for `post` only, because their term ids come from cms-framework's post tables. The values are the same slugs the Query Loop's Post type picker uses, and a block saved with the plural (`posts`) is matched by its singular. Since v1.22.1 a `postTypes` entry also matches a content type's plural or registered slug (`videos` matches a loop on `video` or `videos`). `postTypes` doesn't affect `post-terms`.
+
+**Since v1.22.1 (#1238).** Packages add taxonomies at runtime through the [`ap.visualEditor.taxonomies`](Hooks-and-Events.md#apvisualeditortaxonomies) filter. cms-framework 2.19.1+ uses it to add each custom content type's taxonomies, bound to that type. An entry in this config wins over a contributed one with the same slug.
 
 #### The Query Loop's taxonomy filter
 

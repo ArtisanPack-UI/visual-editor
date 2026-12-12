@@ -21,6 +21,7 @@ import {
     registerMediaBridge as registerMediaBridgeImpl,
 } from '../media-bridge';
 import { registerHookAliases } from '../support/hook-aliases';
+import { ensureEditorRegistries } from '../editor/registry-bootstrap';
 // Runtime third-party block registration (#766) — mirror the post editor's
 // `window.ApVisualEditor` surface so a block registered against the site
 // editor gets the same queue + singletons.
@@ -212,7 +213,11 @@ export function mountSiteEditor(
     const root = createRoot(host);
     host[ROOT_SYMBOL] = root;
 
-    const ready = import('./site-editor-app').then(
+    // #1238 — fetch the registries a host mount didn't stamp before the
+    // shell's block modules read them.
+    const ready = ensureEditorRegistries(host, config.apiBase)
+        .then(() => import('./site-editor-app'))
+        .then(
         ({ SiteEditorApp }) => {
             // Bail if the host unmounted before the dynamic import
             // resolved (HMR / rapid re-mount).

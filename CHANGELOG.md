@@ -6,6 +6,15 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- **An `ap.visualEditor.taxonomies` filter** ([#1238](https://github.com/ArtisanPack-UI/visual-editor/issues/1238)). Packages can now add taxonomies to the editor's taxonomy registry, which feeds the Post Terms variations and the Query Loop's Filters panel, instead of every taxonomy having to be listed in `artisanpack.visual-editor.taxonomies`. The filter gets the config map (the Category / Tag defaults when it's empty) and returns it with its entries added, in the shape the config takes. A config entry wins on a slug collision. See [Hooks and Events](docs/Hooks-and-Events.md#apvisualeditortaxonomies).
+- **A `GET /visual-editor/api/editor/registries` endpoint** ([#1238](https://github.com/ArtisanPack-UI/visual-editor/issues/1238)). It returns the content types, Query Loop post types and taxonomies the Blade mounts stamp as `data-content-types`, `data-query-post-types` and `data-taxonomies`. When a host renders its own mount element without one of those attributes, the editor now fetches this once before it loads. Like `query/resolve`, it requires the `visual-editor.edit-content` gate.
+
+### Fixed
+
+- **Single Content and the Query Loop work with custom post types** ([#1238](https://github.com/ArtisanPack-UI/visual-editor/issues/1238)). The editor built its content types from the `artisanpack.visual-editor.resources` config alone, so resources added through the `ap.visualEditor.resources` filter (every cms-framework custom post type) never reached it. Single Content offered only *Single Post* and *Single Page*. Typing a custom post type into its Post type field guessed a plural collection (`portfolio` → `portfolios`) that returned a 404, so the picker showed "No results". The site editor didn't receive content types at all, and mounts a host renders itself got neither content types nor Query Loop post types. Content types now come from the filter-merged resource map, on both Blade mounts and through the new registries endpoint. An unregistered type is used as typed once the host has published its types. A Query Loop's taxonomy filter now matches a taxonomy's `postTypes` against the loop's post type in its singular, plural and saved forms. A resource registered under a plural slug that the Query Loop lists as a post type of its own (`videos`) keeps that slug in the Single Content variation and on render, instead of being singularized to a type the query runtime doesn't know.
+
 ## [1.22.0] - 2026-12-12
 
 ### Added

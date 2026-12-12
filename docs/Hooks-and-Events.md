@@ -251,6 +251,26 @@ A `queryPostTypes` value set through `ap.visualEditor.editorConfig` goes through
 
 The picker only controls what authors can choose. Whatever `postType` a saved block carries is resolved by the bound `QueryResolverContract` on the front end and in the canvas preview.
 
+Since v1.22.1 the list also decides the post-type slug of each content type the Single Content block offers. A resource registered under a plural slug that this list carries as a value of its own (`videos`) keeps that slug. Every other resource is singularized (`posts` → `post`).
+
+---
+
+### `ap.visualEditor.taxonomies`
+
+**Since v1.22.1.** PHP filter that adds taxonomies to the editor's taxonomy registry (#1238): the `post-terms` variations and the Query Loop's Filters panel. The `artisanpack.visual-editor.taxonomies` config is used as the starting map, with the `category` / `post_tag` defaults when the config is empty. Entries take the same shapes the [config](Configuration.md#taxonomies) accepts, and a config entry wins over a contributed one with the same slug.
+
+**Signature:** `array $taxonomies -> array`, a `slug => string|array{label?, plural?, postTypes?}` map.
+
+```php
+addFilter( 'ap.visualEditor.taxonomies', function ( array $taxonomies ): array {
+    $taxonomies['video-topic'] = [ 'label' => 'Video Topic', 'postTypes' => [ 'videos' ] ];
+
+    return $taxonomies;
+} );
+```
+
+A non-array return is ignored. Terms for a contributed taxonomy come from the [`ap.visualEditor.terms`](#apvisualeditorterms) filter, and filtering a loop by them from the bound query runtime (cms-framework's `ap.cmsFramework.query.taxQuery`).
+
 ---
 
 ### `ap.visualEditor.visibility.registerContentSources`

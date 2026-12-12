@@ -23,6 +23,7 @@ namespace ArtisanPackUI\VisualEditor\View\Components;
 use ArtisanPackUI\VisualEditor\BlockStyles\BlockStyleResolver;
 use ArtisanPackUI\VisualEditor\Effects\BlockCssAccess;
 use ArtisanPackUI\VisualEditor\Effects\EffectsCompiler;
+use ArtisanPackUI\VisualEditor\Resources\ContentTypeRegistry;
 use ArtisanPackUI\VisualEditor\Resources\PresetRegistry;
 use ArtisanPackUI\VisualEditor\Resources\QueryPostTypeRegistry;
 use ArtisanPackUI\VisualEditor\Resources\TaxonomyRegistry;
@@ -33,7 +34,6 @@ use ArtisanPackUI\VisualEditor\Support\UnfilteredHtmlAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\View\Component;
 use RuntimeException;
 
@@ -456,39 +456,17 @@ class VisualEditorComponent extends Component
 	 * surface variations of `artisanpack/single-content` (one per type)
 	 * and any other block that wants to enumerate available resources.
 	 *
-	 * @return array<int, array{slug: string, label: string}>
+	 * Built from the filter-merged resource map, so resources contributed
+	 * through `ap.visualEditor.resources` are listed too.
+	 *
+	 * @return array<int, array{slug: string, plural: string, label: string}>
 	 *
 	 * @since 1.0.0
+	 * @since 1.22.1 Reads the filter-merged resource map, not raw config.
 	 */
 	protected function resolveContentTypes(): array
 	{
-		$map   = (array) config( 'artisanpack.visual-editor.resources', [] );
-		$types = [];
-
-		foreach ( $map as $plural => $modelClass ) {
-			if ( ! is_string( $plural ) || '' === $plural ) {
-				continue;
-			}
-
-			// Laravel's inflector handles English plural -> singular
-			// reliably (handles `pages` -> `page`, `categories` ->
-			// `category`, `classes` -> `class`, irregulars like
-			// `children` -> `child`). Avoids the hand-rolled
-			// `-es` heuristic mis-stripping the tail of legitimate
-			// stems like `types`.
-			$singular = Str::singular( $plural );
-
-			$types[] = [
-				// Match the WP convention — `postType` on a block is the
-				// singular slug (`post`, `page`) so `useEntityProp` /
-				// `getEntityRecord` find a matching entity descriptor.
-				'slug'   => $singular,
-				'plural' => $plural,
-				'label'  => ucwords( str_replace( [ '-', '_' ], ' ', $singular ) ),
-			];
-		}
-
-		return $types;
+		return ContentTypeRegistry::resolve();
 	}
 
 	/**

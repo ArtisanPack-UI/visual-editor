@@ -11,7 +11,7 @@
  * @since 1.20.0
  */
 
-import { getContentTypes } from './content-type-registry';
+import { getContentTypes, hasHostContentTypes } from './content-type-registry';
 
 const DEFAULT_COLLECTION = 'posts';
 
@@ -39,6 +39,7 @@ function findContentType(type: string) {
  * `/visual-editor/api/{resource}` collection routes look it up under.
  *
  * @since 1.20.0
+ * @since 1.22.1 Uses an unregistered type as typed when the host published its content types.
  */
 export function resolveCollection(rawType: string): string {
     const type = normalize(rawType);
@@ -49,6 +50,16 @@ export function resolveCollection(rawType: string): string {
 
     if (!SAFE_SLUG_PATTERN.test(type)) {
         return DEFAULT_COLLECTION;
+    }
+
+    // The host published its content types and this isn't one of them,
+    // so there is no registry entry to map it. Use it as typed: packages
+    // such as cms-framework register custom post types under their own
+    // slug (`portfolio`), and a guessed plural (`portfolios`) only 404s
+    // (#1238). The pluralizing guess below is kept for hosts still on the
+    // built-in fallback list.
+    if (hasHostContentTypes()) {
+        return type;
     }
 
     if (type.endsWith('s')) {
