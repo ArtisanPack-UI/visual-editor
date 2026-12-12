@@ -6,6 +6,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.22.2] - 2026-12-12
+
 ### Fixed
 
 - **The Cover block's focal point, fixed background and repeated background work on the front end** ([#1241](https://github.com/ArtisanPack-UI/visual-editor/issues/1241)). The editor positioned a cover's background image on its focal point, but the Blade, React and Vue renderers never read `focalPoint`, so the front end always cropped around the centre. They also ignored **Fixed background** and **Repeated background** and kept rendering an `<img>`. The image now takes the focal point as `object-position`, and a fixed or repeated cover paints the image as a CSS background on a `<div class="wp-block-cover__image-background has-parallax|is-repeated">` at the focal point (centred without one), labelled with the cover's alt text, as the editor's saved markup does. That background takes no srcset and leaves the page's `fetchpriority="high"` to the next image. The React and Vue renderers now pass the cover's alt text (or the featured image's) to the image instead of an empty one, and add `has-parallax` and `is-repeated` to the wrapper as Blade does. Covers without a focal point render the same markup as before, and saved content needs no changes.

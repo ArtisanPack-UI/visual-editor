@@ -190,4 +190,4 @@ For issues, feature requests, and contributions:
 
 ---
 
-*This documentation covers visual-editor v1.22.1*
+*This documentation covers visual-editor v1.22.2*
