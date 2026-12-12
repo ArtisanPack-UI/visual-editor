@@ -275,6 +275,12 @@
 .wp-block-buttons.is-vertical > .wp-block-button.wp-block-button__width-75 {
   width: 75%;
 }
+/* A 100% button in a vertical Buttons block (#1235): upstream has rules for
+   25/50/75 only, so the generic rule above (which reads an unset
+   --wp--block-button--width) leaves 100% at its content width. */
+.wp-block-buttons.is-vertical > .wp-block-button.wp-block-button__width-100 {
+  width: 100%;
+}
 
 .wp-block-button.is-style-squared,
 .wp-block-button__link.wp-block-button.is-style-squared {
