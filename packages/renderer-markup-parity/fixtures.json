@@ -44,6 +44,13 @@
             "dropRendererStyleTag": "data-ve-navigation-overlay"
         },
         {
+            "id": "navigation-submenu-blade-inline-assets",
+            "issue": "#1228",
+            "fixturesMatching": "^navigation-(current-page|item-icon|submenu-.+)$",
+            "reason": "A navigation without an overlay still makes Blade emit its once-per-response inline `<style>` and `<script>` when a submenu prints a toggle, because the same controller flips the toggles' `aria-expanded`. React and Vue drive the toggles with component state and need neither.",
+            "dropElementsMatching": "^<(style|script)>$"
+        },
+        {
             "id": "navigation-layout-orientation",
             "issue": "RN-12",
             "fixturesMatching": "^navigation-layout-colors-elements$",
@@ -4556,62 +4563,360 @@
             ]
         },
         {
-            "$comment": "#1229 — navigation item icons. The server resolves each item's `icon` reference and stamps the SVG on `_resolvedIconSvg`; every renderer prints it in an `aria-hidden` `wp-block-navigation-item__icon` span inside the item's content, before the label (the submenu's own link only). An icon that doesn't resolve (`no-such-icon`) renders nothing.",
-            "name": "navigation-item-icon",
+            "$comment": "#1228 — no submenu attributes: `showSubmenuIcon` defaults on and submenus open on hover, so each submenu with items gets `open-on-hover-click` and a chevron toggle after its link, nested ones included. A stored `_veNavigation` on the top submenu is overwritten by the navigation's settings. The empty submenu keeps the class but prints no toggle.",
+            "name": "navigation-submenu-hover-click",
             "tree": [
                 {
-                    "clientId": "nav-icon",
+                    "clientId": "nav-sub-hover",
                     "name": "core/navigation",
                     "attributes": {
                         "overlayMenu": "never"
                     },
                     "innerBlocks": [
                         {
-                            "clientId": "nav-icon-s1",
+                            "clientId": "nav-sub-hover-home",
+                            "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "Home",
+                                "url": "/"
+                            },
+                            "innerBlocks": []
+                        },
+                        {
+                            "clientId": "nav-sub-hover-services",
                             "name": "core/navigation-submenu",
                             "attributes": {
                                 "label": "Services",
                                 "url": "/services",
-                                "icon": {
-                                    "set": "fas",
-                                    "name": "house"
-                                },
-                                "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                                "_veNavigation": {
+                                    "showSubmenuIcon": false,
+                                    "submenuVisibility": "click"
+                                }
                             },
                             "innerBlocks": [
                                 {
-                                    "clientId": "nav-icon-s1-l1",
+                                    "clientId": "nav-sub-hover-design",
                                     "name": "core/navigation-link",
                                     "attributes": {
                                         "label": "Design",
-                                        "url": "/design",
-                                        "description": "Sites that convert",
-                                        "icon": {
-                                            "set": "fas",
-                                            "name": "house"
-                                        },
-                                        "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                                        "url": "/services/design"
                                     },
                                     "innerBlocks": []
                                 },
                                 {
-                                    "clientId": "nav-icon-s1-l2",
-                                    "name": "core/navigation-link",
+                                    "clientId": "nav-sub-hover-build",
+                                    "name": "core/navigation-submenu",
                                     "attributes": {
-                                        "label": "Hosting",
-                                        "url": "/hosting",
-                                        "icon": {
-                                            "set": "fas",
-                                            "name": "no-such-icon"
-                                        }
+                                        "label": "Build",
+                                        "url": "/services/build"
                                     },
-                                    "innerBlocks": []
+                                    "innerBlocks": [
+                                        {
+                                            "clientId": "nav-sub-hover-apps",
+                                            "name": "core/navigation-link",
+                                            "attributes": {
+                                                "label": "Apps",
+                                                "url": "/services/build/apps"
+                                            },
+                                            "innerBlocks": []
+                                        }
+                                    ]
                                 }
                             ]
                         },
                         {
-                            "clientId": "nav-icon-l2",
+                            "clientId": "nav-sub-hover-empty",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "About",
+                                "url": "/about"
+                            },
+                            "innerBlocks": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "$comment": "#1228 — legacy `openSubmenusOnClick: true`: the parent item is the toggle button (no link) followed by the chevron icon, and the `<li>` gets `open-on-click`. The legacy attribute wins over `submenuVisibility`.",
+            "name": "navigation-submenu-click",
+            "tree": [
+                {
+                    "clientId": "nav-sub-click",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never",
+                        "openSubmenusOnClick": true,
+                        "submenuVisibility": "hover"
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-sub-click-home",
                             "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "Home",
+                                "url": "/"
+                            },
+                            "innerBlocks": []
+                        },
+                        {
+                            "clientId": "nav-sub-click-services",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-sub-click-design",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Design",
+                                        "url": "/services/design"
+                                    },
+                                    "innerBlocks": []
+                                },
+                                {
+                                    "clientId": "nav-sub-click-build",
+                                    "name": "core/navigation-submenu",
+                                    "attributes": {
+                                        "label": "Build",
+                                        "url": "/services/build"
+                                    },
+                                    "innerBlocks": [
+                                        {
+                                            "clientId": "nav-sub-click-apps",
+                                            "name": "core/navigation-link",
+                                            "attributes": {
+                                                "label": "Apps",
+                                                "url": "/services/build/apps"
+                                            },
+                                            "innerBlocks": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "clientId": "nav-sub-click-empty",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "About",
+                                "url": "/about"
+                            },
+                            "innerBlocks": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "$comment": "#1228 — `showSubmenuIcon: false` with hover submenus: the links render alone, with no toggle and no mode class (hover / focus-within only).",
+            "name": "navigation-submenu-no-icon",
+            "tree": [
+                {
+                    "clientId": "nav-sub-noicon",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never",
+                        "showSubmenuIcon": false
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-sub-noicon-home",
+                            "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "Home",
+                                "url": "/"
+                            },
+                            "innerBlocks": []
+                        },
+                        {
+                            "clientId": "nav-sub-noicon-services",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-sub-noicon-design",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Design",
+                                        "url": "/services/design"
+                                    },
+                                    "innerBlocks": []
+                                },
+                                {
+                                    "clientId": "nav-sub-noicon-build",
+                                    "name": "core/navigation-submenu",
+                                    "attributes": {
+                                        "label": "Build",
+                                        "url": "/services/build"
+                                    },
+                                    "innerBlocks": [
+                                        {
+                                            "clientId": "nav-sub-noicon-apps",
+                                            "name": "core/navigation-link",
+                                            "attributes": {
+                                                "label": "Apps",
+                                                "url": "/services/build/apps"
+                                            },
+                                            "innerBlocks": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "clientId": "nav-sub-noicon-empty",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "About",
+                                "url": "/about"
+                            },
+                            "innerBlocks": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "$comment": "#1228 — `submenuVisibility: \"click\"` (the editor's current attribute) with the icon off: the parent is still the toggle button, and the chevron after it still prints for a submenu with items, as in WordPress, where `showSubmenuIcon` only adds the separate toggle of hover submenus.",
+            "name": "navigation-submenu-click-no-icon",
+            "tree": [
+                {
+                    "clientId": "nav-sub-click-noicon",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never",
+                        "submenuVisibility": "click",
+                        "showSubmenuIcon": false
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-sub-click-noicon-home",
+                            "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "Home",
+                                "url": "/"
+                            },
+                            "innerBlocks": []
+                        },
+                        {
+                            "clientId": "nav-sub-click-noicon-services",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-sub-click-noicon-design",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Design",
+                                        "url": "/services/design"
+                                    },
+                                    "innerBlocks": []
+                                },
+                                {
+                                    "clientId": "nav-sub-click-noicon-build",
+                                    "name": "core/navigation-submenu",
+                                    "attributes": {
+                                        "label": "Build",
+                                        "url": "/services/build"
+                                    },
+                                    "innerBlocks": [
+                                        {
+                                            "clientId": "nav-sub-click-noicon-apps",
+                                            "name": "core/navigation-link",
+                                            "attributes": {
+                                                "label": "Apps",
+                                                "url": "/services/build/apps"
+                                            },
+                                            "innerBlocks": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "clientId": "nav-sub-click-noicon-empty",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "About",
+                                "url": "/about"
+                            },
+                            "innerBlocks": []
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "$comment": "#1228 — `submenuVisibility: \"always\"`: the `<li>` gets `open-always` and keeps its link, plus the chevron toggle while the icon is on.",
+            "name": "navigation-submenu-always",
+            "tree": [
+                {
+                    "clientId": "nav-sub-always",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never",
+                        "submenuVisibility": "always"
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-sub-always-home",
+                            "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "Home",
+                                "url": "/"
+                            },
+                            "innerBlocks": []
+                        },
+                        {
+                            "clientId": "nav-sub-always-services",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-sub-always-design",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Design",
+                                        "url": "/services/design"
+                                    },
+                                    "innerBlocks": []
+                                },
+                                {
+                                    "clientId": "nav-sub-always-build",
+                                    "name": "core/navigation-submenu",
+                                    "attributes": {
+                                        "label": "Build",
+                                        "url": "/services/build"
+                                    },
+                                    "innerBlocks": [
+                                        {
+                                            "clientId": "nav-sub-always-apps",
+                                            "name": "core/navigation-link",
+                                            "attributes": {
+                                                "label": "Apps",
+                                                "url": "/services/build/apps"
+                                            },
+                                            "innerBlocks": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "clientId": "nav-sub-always-empty",
+                            "name": "core/navigation-submenu",
                             "attributes": {
                                 "label": "About",
                                 "url": "/about"
@@ -8020,6 +8325,73 @@
                 { "clientId": "car-c", "name": "artisanpack/carousel", "attributes": { "slidesPerView": 1, "showArrows": false, "showDots": false, "controlsPlacement": "sideways" }, "innerBlocks": [
                     { "clientId": "cn1", "name": "artisanpack/carousel-slide", "attributes": {}, "innerBlocks": [ { "clientId": "cn1-p", "name": "core/paragraph", "attributes": { "content": "Only" }, "innerBlocks": [] } ] }
                 ] }
+            ]
+        },
+        {
+            "$comment": "#1229 — navigation item icons. The server resolves each item's `icon` reference and stamps the SVG on `_resolvedIconSvg`; every renderer prints it in an `aria-hidden` `wp-block-navigation-item__icon` span inside the item's content, before the label (the submenu's own link only). An icon that doesn't resolve (`no-such-icon`) renders nothing.",
+            "name": "navigation-item-icon",
+            "tree": [
+                {
+                    "clientId": "nav-icon",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never"
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-icon-s1",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services",
+                                "icon": {
+                                    "set": "fas",
+                                    "name": "house"
+                                },
+                                "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-icon-s1-l1",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Design",
+                                        "url": "/design",
+                                        "description": "Sites that convert",
+                                        "icon": {
+                                            "set": "fas",
+                                            "name": "house"
+                                        },
+                                        "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                                    },
+                                    "innerBlocks": []
+                                },
+                                {
+                                    "clientId": "nav-icon-s1-l2",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Hosting",
+                                        "url": "/hosting",
+                                        "icon": {
+                                            "set": "fas",
+                                            "name": "no-such-icon"
+                                        }
+                                    },
+                                    "innerBlocks": []
+                                }
+                            ]
+                        },
+                        {
+                            "clientId": "nav-icon-l2",
+                            "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "About",
+                                "url": "/about"
+                            },
+                            "innerBlocks": []
+                        }
+                    ]
+                }
             ]
         }
     ]

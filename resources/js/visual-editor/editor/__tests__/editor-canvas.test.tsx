@@ -584,6 +584,25 @@ describe('EditorCanvas', () => {
             expect(themeEntry?.css).not.toContain(':root {');
         });
 
+        it('rewrites the compiled theme CSS :root :where(body) to the canvas scope (#1232)', () => {
+            mockThemeGlobalStylesCss =
+                ':root {\n\t--wp--preset--font-family--aboreto: Aboreto;\n}\n\n' +
+                ':root :where(body) {\n\tfont-family: var(--wp--preset--font-family--aboreto);\n}';
+
+            renderCanvas();
+
+            const themeEntry = lastStyles().at(-1);
+
+            // cms-framework#479 moved the applied top-level styles to
+            // `:root :where(body)`; they must still land on the canvas
+            // surface, not on `.editor-styles-wrapper :where(body)`.
+            expect(themeEntry?.css).toBe(
+                '.editor-styles-wrapper {\n\t--wp--preset--font-family--aboreto: Aboreto;\n}\n\n' +
+                    '.editor-styles-wrapper {\n\tfont-family: var(--wp--preset--font-family--aboreto);\n}'
+            );
+            expect(themeEntry?.css).not.toContain(':where(body)');
+        });
+
         it('leaves the styles bundle untouched when no theme CSS is present', () => {
             mockThemeGlobalStylesCss = '';
 

@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent } from 'react';
+import type { CSSProperties, FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, MouseEvent } from 'react';
 
 import { attrBoolean, attrString, classList, phpTrim } from '../../support/attributes';
 import { compileBlockSupports } from '../../support/blockSupports';
@@ -23,6 +23,7 @@ import { navigationCollapseClass } from '../../support/navigationCollapseCss';
 import { presetPickClass } from '../../support/layoutBaselineCss';
 import { layoutModifierClasses } from '../../support/layoutContainer';
 import { navigationCurrentClasses } from '../../support/navigationCurrent';
+import { submenuToggleState } from '../../support/navigationSubmenu';
 import { safeUrl } from '../../support/urlSanitizer';
 import { NAVIGATION_OVERLAY_SLOT } from '../../templateParts';
 import type { BlockRendererProps } from '../../types';
@@ -431,31 +432,142 @@ export function NavigationLinkBlock({ attributes }: BlockRendererProps): JSX.Ele
     );
 }
 
-export function NavigationSubmenuBlock({ attributes, children }: BlockRendererProps): JSX.Element {
+/**
+ * The chevron WordPress prints in a submenu toggle
+ * (`block_core_shared_navigation_render_submenu_icon()`).
+ */
+function SubmenuIcon(): JSX.Element {
+    return (
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+        >
+            <path d="M1.50002 4L6.00002 8L10.5 4" strokeWidth="1.5" />
+        </svg>
+    );
+}
+
+/**
+ * #1228 — WordPress parity (`render_block_core_navigation_submenu()`):
+ * with `click` visibility the parent item is the toggle button; otherwise
+ * the link is followed by a chevron toggle when the navigation shows
+ * submenu icons. The toggle flips `aria-expanded`, which the block-library
+ * stylesheet reads to show the submenu. A click outside the item (a
+ * sibling's toggle included) or focus leaving it closes the submenu, and
+ * Escape closes it and returns focus to the toggle — the same behavior as
+ * the Blade partial's script.
+ */
+export function NavigationSubmenuBlock({ attributes, innerBlocks, children }: BlockRendererProps): JSX.Element {
     const label = attrString(attributes.label);
     const url = safeUrl(attrString(attributes.url));
     const opensInNewTab = attrBoolean(attributes.opensInNewTab);
     const rel = attrString(attributes.rel);
     const className = attrString(attributes.className);
+    const toggle = submenuToggleState(attributes);
+    const hasItems = Array.isArray(innerBlocks) && innerBlocks.length > 0;
+
+    const [isOpen, setIsOpen] = useState(false);
+    const itemRef = useRef<HTMLLIElement>(null);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+
+    // While open, a click anywhere outside the item closes it.
+    useEffect(() => {
+        if (!isOpen) {
+            return undefined;
+        }
+
+        const onDocumentClick = (event: globalThis.MouseEvent): void => {
+            if (itemRef.current !== null && event.target instanceof Node && !itemRef.current.contains(event.target)) {
+                setIsOpen(false);
+            }
+        };
+
+        document.addEventListener('click', onDocumentClick);
+
+        return () => document.removeEventListener('click', onDocumentClick);
+    }, [isOpen]);
+
+    const onKeyDown = (event: ReactKeyboardEvent<HTMLLIElement>): void => {
+        if (event.key !== 'Escape' || !isOpen) {
+            return;
+        }
+
+        // The innermost open submenu handles Escape; its parents stay open.
+        event.preventDefault();
+        event.stopPropagation();
+        setIsOpen(false);
+        toggleRef.current?.focus();
+    };
+
+    const onBlur = (event: ReactFocusEvent<HTMLLIElement>): void => {
+        const next = event.relatedTarget;
+
+        if (isOpen && next instanceof Node && itemRef.current !== null && !itemRef.current.contains(next)) {
+            setIsOpen(false);
+        }
+    };
 
     const supports = compileBlockSupports(attributes);
     const classes = classList([
         'wp-block-navigation-item',
         'wp-block-navigation-submenu',
         'has-child',
+        toggle.modeClass,
         ...navigationCurrentClasses(attributes, true),
         ...supports.classNames,
         className,
     ]);
 
-    const linkProps = buildNavLinkProps(url, opensInNewTab, rel, attributes._veNavCurrent === 'current');
+    const toggleLabel = `${label} submenu`;
+    const toggleProps = {
+        'aria-label': toggleLabel,
+        'aria-expanded': isOpen ? ('true' as const) : ('false' as const),
+        ref: toggleRef,
+        onClick: () => setIsOpen((open) => !open),
+    };
+
+    let parentItem: JSX.Element;
+
+    if (toggle.openOnClick) {
+        parentItem = (
+            <>
+                <button {...toggleProps} className="wp-block-navigation-item__content wp-block-navigation-submenu__toggle">
+                    <NavigationItemIcon attributes={attributes} />
+                    <span className="wp-block-navigation-item__label">{label}</span>
+                </button>
+                {hasItems ? (
+                    <span className="wp-block-navigation__submenu-icon">
+                        <SubmenuIcon />
+                    </span>
+                ) : null}
+            </>
+        );
+    } else {
+        const linkProps = buildNavLinkProps(url, opensInNewTab, rel, attributes._veNavCurrent === 'current');
+
+        parentItem = (
+            <>
+                <a {...linkProps}>
+                    <NavigationItemIcon attributes={attributes} />
+                    <span className="wp-block-navigation-item__label">{label}</span>
+                </a>
+                {toggle.showToggle && hasItems ? (
+                    <button {...toggleProps} className="wp-block-navigation__submenu-icon wp-block-navigation-submenu__toggle">
+                        <SubmenuIcon />
+                    </button>
+                ) : null}
+            </>
+        );
+    }
 
     return (
-        <li className={classes} style={styleProp(supports.style)}>
-            <a {...linkProps}>
-                <NavigationItemIcon attributes={attributes} />
-                <span className="wp-block-navigation-item__label">{label}</span>
-            </a>
+        <li className={classes} style={styleProp(supports.style)} ref={itemRef} onKeyDown={onKeyDown} onBlur={onBlur}>
+            {parentItem}
             <ul className="wp-block-navigation__submenu-container">{children}</ul>
         </li>
     );

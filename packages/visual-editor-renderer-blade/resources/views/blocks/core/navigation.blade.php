@@ -152,9 +152,14 @@
 	// inline case.
 	$wantsOverlay = 'never' !== $overlayMenu;
 
-	$overlayTracker = $wantsOverlay ? app( NavigationOverlayTracker::class ) : null;
+	// Submenu toggles (#1228) are driven by the same once-per-response
+	// controller, so a nav without an overlay still emits it when one of
+	// its submenus printed a toggle.
+	$hasSubmenuToggles = str_contains( $innerBlocksHtml, 'wp-block-navigation-submenu__toggle' );
+
+	$overlayTracker = app( NavigationOverlayTracker::class );
 	$overlayId      = $wantsOverlay ? $overlayTracker->nextOverlayId() : '';
-	$emitScript     = $wantsOverlay && ! $overlayTracker->hasEmittedScript();
+	$emitScript     = ( $wantsOverlay || $hasSubmenuToggles ) && ! $overlayTracker->hasEmittedScript();
 
 	if ( $emitScript ) {
 		$overlayTracker->markScriptEmitted();
@@ -386,6 +391,27 @@
 .wp-block-navigation__responsive-container.is-menu-open .wp-block-navigation__responsive-container-content.has-overlay-template > .wp-block-navigation__overlay-content{display:block;}
 </style>
 <script>
+/*! #1228 — submenu toggles. Registered before the overlay controller so Escape closes an open submenu before the drawer. */
+(function(){if(window.__apNavSubmenuInit)return;window.__apNavSubmenuInit=true;
+var T='.wp-block-navigation-submenu__toggle',I='.wp-block-navigation-item.has-child';
+function toggleOf(li){for(var i=0;i<li.children.length;i++){if(li.children[i].matches(T))return li.children[i];}return null;}
+function isOpen(t){return !!t&&t.getAttribute('aria-expanded')==='true';}
+/* Closing an item closes every submenu open below it too. */
+function close(li){var t=toggleOf(li);if(t)t.setAttribute('aria-expanded','false');
+Array.prototype.forEach.call(li.querySelectorAll(T+'[aria-expanded="true"]'),function(x){x.setAttribute('aria-expanded','false');});}
+function closeOutside(node){Array.prototype.forEach.call(document.querySelectorAll(T+'[aria-expanded="true"]'),function(x){var li=x.closest(I);if(li&&!li.contains(node))close(li);});}
+/* A click closes every open submenu it lands outside of (siblings included), then flips the clicked toggle. */
+document.addEventListener('click',function(e){var t=e.target.closest(T),li=t?t.closest(I):null;
+closeOutside(e.target);if(!t||!li||toggleOf(li)!==t)return;
+if(isOpen(t))close(li);else t.setAttribute('aria-expanded','true');});
+/* Escape closes the innermost open submenu around focus and returns focus to its toggle. */
+document.addEventListener('keydown',function(e){if(e.key!=='Escape'||!document.activeElement||!document.activeElement.closest)return;
+var li=document.activeElement.closest(I);while(li){var t=toggleOf(li);
+if(isOpen(t)){e.preventDefault();close(li);t.focus();return;}li=li.parentElement?li.parentElement.closest(I):null;}});
+/* Focus moving out of an open submenu item closes it. */
+document.addEventListener('focusout',function(e){if(!e.relatedTarget)return;
+Array.prototype.forEach.call(document.querySelectorAll(T+'[aria-expanded="true"]'),function(x){var li=x.closest(I);
+if(li&&li.contains(e.target)&&!li.contains(e.relatedTarget))close(li);});});})();
 /*! Keystone #54 — nav overlay toggle. Tiny inline controller; emitted once per response. */
 (function(){if(window.__apNavOverlayInit)return;window.__apNavOverlayInit=true;
 var F='a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -408,7 +434,7 @@ var a=e.target.closest('a[href]');if(a){var m=a.closest('.wp-block-navigation__r
 /* Backdrop click — only when the click target IS the backdrop itself, not a descendant. Without the identity check, every menu-link click bubbles up to the backdrop and triggers a close + preventDefault, breaking link navigation. */
 var b=e.target.closest('[data-ap-nav-overlay-backdrop]');
 if(b&&e.target===b){var c=b.closest('.wp-block-navigation__responsive-container');if(c)close(c);}});
-document.addEventListener('keydown',function(e){if(e.key!=='Escape'&&e.key!=='Tab')return;
+document.addEventListener('keydown',function(e){if(e.defaultPrevented||(e.key!=='Escape'&&e.key!=='Tab'))return;
 var c=document.querySelector('.wp-block-navigation__responsive-container.is-menu-open');if(!c)return;
 if(e.key==='Escape'){e.preventDefault();close(c);return;}
 /* Tab / Shift+Tab focus wrap inside the open dialog. */
