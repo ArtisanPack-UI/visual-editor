@@ -41,11 +41,18 @@ function resolveDefaultSlug( taxonomies: ReadonlyArray<TaxonomyDescriptor> ): st
     return taxonomies[ 0 ]!.slug;
 }
 
-const taxonomies = getTaxonomies();
-const defaultSlug = resolveDefaultSlug( taxonomies );
+/**
+ * Build the variations from the taxonomy registry. Called when the block
+ * registers rather than at import, so the list reflects taxonomies the
+ * editor fetched for a host mount after this module loaded (#1238).
+ *
+ * @since 1.22.1
+ */
+export default function getPostTermsVariations(): NonNullable<BlockConfiguration['variations']> {
+    const taxonomies = getTaxonomies();
+    const defaultSlug = resolveDefaultSlug( taxonomies );
 
-const variations: NonNullable<BlockConfiguration['variations']> = taxonomies.map(
-    (taxonomy) => ({
+    return taxonomies.map( ( taxonomy ) => ( {
         name: `term-${taxonomy.slug}`,
         title: taxonomy.label,
         description: sprintf(
@@ -60,7 +67,5 @@ const variations: NonNullable<BlockConfiguration['variations']> = taxonomies.map
         isActive: ['term'],
         keywords: [taxonomy.slug, taxonomy.label, taxonomy.plural],
         ...(taxonomy.slug === defaultSlug ? { isDefault: true } : {}),
-    })
-);
-
-export default variations;
+    } ) );
+}

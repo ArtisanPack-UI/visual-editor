@@ -66,6 +66,8 @@ export interface CustomBlockModule {
      * `registerBlockType` so the variation picker (e.g. the columns +
      * group layout placeholders) renders selectable tiles. Phase I3
      * (#411) added this when forking `core/columns` + `core/group`.
+     * A block module may export a function instead; it's called when
+     * the block registers (#1238).
      */
     readonly variations?: BlockConfiguration['variations'];
     /**
@@ -300,8 +302,16 @@ function resolveCustomBlockModule(module: GlobbedModule): CustomBlockModule | nu
     const deprecated = candidate.deprecated;
     const transforms = candidate.transforms;
     const merge = candidate.merge;
-    const variations = (candidate as GlobbedModule & { variations?: unknown })
+    // A block whose variations depend on a runtime registry (content
+    // types, taxonomies) exports them as a function, built here at
+    // registration time. The block modules are evaluated eagerly with the
+    // entry chunk, before the editor fetches a host mount's registries,
+    // so a list built at import time would pin the fallbacks (#1238).
+    const rawVariations = (candidate as GlobbedModule & { variations?: unknown })
         .variations;
+    const variations = typeof rawVariations === 'function'
+        ? (rawVariations as () => unknown)()
+        : rawVariations;
 
     return {
         metadata: metadata as CustomBlockModule['metadata'],

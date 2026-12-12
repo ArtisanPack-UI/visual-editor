@@ -16,11 +16,16 @@
  * even an empty one — is left alone. A failed request is logged and
  * the editor loads on the fallbacks, as before.
  *
- * Kept free of `@wordpress/*` imports: it runs in the entry chunk.
+ * Once it stamps anything it clears the registries' cached snapshots, so
+ * a read that happened before the fetch can't pin the fallbacks.
  *
  * @package @artisanpack-ui/visual-editor
  * @since 1.22.1
  */
+
+import { refreshQueryPostTypeOptions } from '../blocks/query/post-type-options';
+import { refreshContentTypes } from './content-type-registry';
+import { refreshTaxonomies } from './taxonomy-registry';
 
 const REGISTRY_ATTRIBUTES = {
     contentTypes: 'contentTypes',
@@ -70,6 +75,8 @@ export async function ensureEditorRegistries(
             return;
         }
 
+        let stamped = false;
+
         for (const key of missing) {
             const value = (body as Record<string, unknown>)[key];
 
@@ -77,7 +84,14 @@ export async function ensureEditorRegistries(
             // stamped it while this request was in flight.
             if (Array.isArray(value) && element.dataset[REGISTRY_ATTRIBUTES[key]] === undefined) {
                 element.dataset[REGISTRY_ATTRIBUTES[key]] = JSON.stringify(value);
+                stamped = true;
             }
+        }
+
+        if (stamped) {
+            refreshContentTypes();
+            refreshQueryPostTypeOptions();
+            refreshTaxonomies();
         }
     } catch (error) {
         console.warn(
