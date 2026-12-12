@@ -6,6 +6,8 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.22.1] - 2026-12-12
+
 ### Added
 
 - **An `ap.visualEditor.taxonomies` filter** ([#1238](https://github.com/ArtisanPack-UI/visual-editor/issues/1238)). Packages can now add taxonomies to the editor's taxonomy registry, which feeds the Post Terms variations and the Query Loop's Filters panel, instead of every taxonomy having to be listed in `artisanpack.visual-editor.taxonomies`. The filter gets the config map (the Category / Tag defaults when it's empty) and returns it with its entries added, in the shape the config takes. A config entry wins on a slug collision. See [Hooks and Events](docs/Hooks-and-Events.md#apvisualeditortaxonomies).
