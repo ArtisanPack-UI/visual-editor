@@ -103,17 +103,17 @@ class CategoriesBlock extends DynamicBlock
 	private const TAXONOMY_SLUG_PATTERN = '/^[a-z0-9_-]+$/';
 
 	/**
+	 * Key of the term rendered as current during the active
+	 * {@see render()} call; reset at the start of every render.
+	 */
+	protected ?string $currentTermKey = null;
+
+	/**
 	 * Dropdowns rendered so far, for unique `<select>` ids (#1140).
 	 *
 	 * @since 1.22.0
 	 */
 	private static int $dropdownCount = 0;
-
-	/**
-	 * Key of the term rendered as current during the active
-	 * {@see render()} call; reset at the start of every render.
-	 */
-	protected ?string $currentTermKey = null;
 
 	public function name(): string
 	{
