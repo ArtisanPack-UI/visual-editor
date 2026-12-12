@@ -21,7 +21,7 @@ import {
 import { compileBlockSupports, compileCoverOverlay, splitBackgroundSupports } from '../../support/blockSupports';
 import { cssNumber } from '../../support/cssNumber';
 import { layoutWrapperClasses } from '../../support/layoutContainer';
-import { coverImageUrl } from '../../support/coverImage';
+import { coverImageAlt, coverImageElement, coverImageUrl } from '../../support/coverImage';
 import { searchButtonClasses, searchButtonPosition, searchFormAction } from '../../support/searchForm';
 import { safeUrl } from '../../support/urlSanitizer';
 import { blockRendererProps, withStyle } from '../shared';
@@ -122,6 +122,37 @@ export const SpacerBlock = defineComponent({
     },
 });
 
+/**
+ * The cover's background image (#1241): an `<img>` positioned on the focal
+ * point, or a parallax / repeated CSS background, as `cover.blade.php`
+ * renders it.
+ */
+function coverImage(attributes: Record<string, unknown>, url: string): VNode {
+    const alt = coverImageAlt(attributes);
+    const image = coverImageElement(attributes, url);
+
+    if (image.element === 'div') {
+        return h('div', {
+            ...(alt !== '' ? { role: 'img', 'aria-label': alt } : {}),
+            class: image.className,
+            style: image.style,
+        });
+    }
+
+    return h('img', {
+        class: 'wp-block-cover__image-background',
+        alt,
+        src: url,
+        ...(image.focalPosition === null
+            ? {}
+            : {
+                  style: { objectPosition: image.focalPosition },
+                  'data-object-fit': 'cover',
+                  'data-object-position': image.focalPosition,
+              }),
+    });
+}
+
 export const CoverBlock = defineComponent({
     name: 'CoverBlock',
     props: blockRendererProps,
@@ -149,6 +180,8 @@ export const CoverBlock = defineComponent({
                 // Cover always lays its inner container out as flex (#888).
                 'is-layout-flex',
                 'wp-block-cover-is-layout-flex',
+                attrBoolean(props.attributes.hasParallax) ? 'has-parallax' : null,
+                attrBoolean(props.attributes.isRepeated) ? 'is-repeated' : null,
                 // Duotone scope stamped by `stampDuotoneScopes()`.
                 attrString(props.attributes._veDuotone) || null,
                 align !== '' ? `align${align}` : null,
@@ -190,13 +223,7 @@ export const CoverBlock = defineComponent({
             ];
 
             if (url !== '') {
-                children.push(
-                    h('img', {
-                        class: 'wp-block-cover__image-background',
-                        alt: '',
-                        src: url,
-                    })
-                );
+                children.push(coverImage(props.attributes, url));
             }
 
             children.push(

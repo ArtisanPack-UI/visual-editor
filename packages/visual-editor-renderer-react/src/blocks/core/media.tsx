@@ -9,6 +9,7 @@ import { attrBoolean, attrInt, attrString, classList } from '../../support/attri
 import { compileBlockSupports, compileBoxShadow, splitBorderSupports } from '../../support/blockSupports';
 import { styleProp } from '../../support/styleProp';
 import { safeCssValue } from '../../support/cssValue';
+import { focalPosition } from '../../support/focalPoint';
 import { safeUrl } from '../../support/urlSanitizer';
 import {
     lightboxLabelsJson,
@@ -66,33 +67,6 @@ function imageDimension(value: unknown): { attr?: number; style?: string } {
 }
 
 /**
- * The `object-position` for an image `focalPoint` (#1054), mirroring
- * `image.blade.php`: a missing axis defaults to the center, as in the
- * editor's `mediaPosition()`, and anything but a number from 0 to 1 drops
- * the whole value.
- */
-function imageFocalPosition(focalPoint: unknown): string | null {
-    if (typeof focalPoint !== 'object' || focalPoint === null) {
-        return null;
-    }
-
-    const { x, y } = focalPoint as { x?: unknown; y?: unknown };
-    const percentages: string[] = [];
-
-    for (const axis of [x, y]) {
-        const value = axis === undefined ? 0.5 : axis;
-
-        if (typeof value !== 'number' || !(value >= 0 && value <= 1)) {
-            return null;
-        }
-
-        percentages.push(`${Math.round(value * 100)}%`);
-    }
-
-    return percentages.join(' ');
-}
-
-/**
  * The `<img>` style for the image block's `aspectRatio`, `scale` and
  * `focalPoint` attributes (#873, #1054), mirroring `image.blade.php`: the
  * ratio must pass `safeCssValue`, the scale must be a known object-fit
@@ -118,10 +92,10 @@ function imageStyle(
     if (typeof scale === 'string' && IMAGE_SCALES.includes(scale)) {
         style.objectFit = scale;
 
-        const focalPosition = imageFocalPosition(attributes.focalPoint);
+        const imgFocalPosition = focalPosition(attributes.focalPoint);
 
-        if (focalPosition !== null) {
-            style.objectPosition = focalPosition;
+        if (imgFocalPosition !== null) {
+            style.objectPosition = imgFocalPosition;
         }
     }
 

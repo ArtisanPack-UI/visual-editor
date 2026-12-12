@@ -1892,3 +1892,63 @@ describe('BlockTree effects options', () => {
         );
     });
 });
+
+describe('cover focal point, parallax and repeat (#1241)', () => {
+    it('positions the featured image on the focal point with its alt', () => {
+        const html = renderTree([
+            makeBlock('core/cover', {
+                useFeaturedImage: true,
+                _resolvedImageUrl: 'https://example.test/featured.jpg',
+                _resolvedImageAlt: 'Featured',
+                focalPoint: { x: 0.1, y: 0.9 },
+            }),
+        ]);
+
+        expect(html).toContain('alt="Featured"');
+        expect(html).toContain('src="https://example.test/featured.jpg"');
+        expect(html).toContain('data-object-position="10% 90%"');
+        expect(html).toMatch(/object-position: ?10% 90%/);
+    });
+
+    it("prefers the cover's own alt over the featured image's", () => {
+        const html = renderTree([
+            makeBlock('core/cover', {
+                alt: 'Own',
+                useFeaturedImage: true,
+                _resolvedImageUrl: 'https://example.test/featured.jpg',
+                _resolvedImageAlt: 'Featured',
+            }),
+        ]);
+
+        expect(html).toContain('alt="Own"');
+    });
+
+    it.each([
+        ['an out-of-range axis', { x: 1.5, y: 0 }],
+        ['a hostile string', { x: '0;position:fixed', y: 0 }],
+        ['a non-object', 'top'],
+    ])('drops a focal point with %s', (_label, focalPoint) => {
+        const html = renderTree([makeBlock('core/cover', { url: 'https://example.test/cover.jpg', focalPoint })]);
+
+        expect(html).not.toContain('object-position');
+        expect(html).not.toContain('position:fixed');
+    });
+
+    it('keeps a hostile URL inside the background url() token', () => {
+        const html = renderTree([
+            makeBlock('core/cover', {
+                url: "https://example.test/a b');background:red;x:url('.jpg",
+                hasParallax: true,
+            }),
+        ]);
+
+        expect(html).toContain('https://example.test/a%20b%27%29%3Bbackground:red%3Bx:url%28%27.jpg');
+        expect(html).not.toContain('background:red;');
+    });
+
+    it('renders no background for an unsafe URL', () => {
+        const html = renderTree([makeBlock('core/cover', { url: 'javascript:alert(1)', isRepeated: true })]);
+
+        expect(html).not.toContain('wp-block-cover__image-background');
+    });
+});
