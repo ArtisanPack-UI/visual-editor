@@ -390,6 +390,27 @@ export const NavigationBlock = defineComponent({
     },
 });
 
+/**
+ * The resolved SVG a navigation link or submenu prints before its label
+ * (#1229), or `''` when it has none. The server resolves the item's
+ * `icon` reference through the icon registry and stamps the markup on
+ * `_resolvedIconSvg` (`NavigationIconResolver::stampTree()`); only a value
+ * that is an `<svg>` element is used. Mirrors the Blade renderer's
+ * `NavigationItemIcon::svg()`.
+ */
+function navigationItemIconSvg(attributes: Record<string, unknown>): string {
+    const svg = phpTrim(attrString(attributes._resolvedIconSvg));
+
+    return /^<svg[\x09-\x0D\x20/>]/i.test(svg) ? svg : '';
+}
+
+/** The icon span, or `null` when the item has no icon. */
+function navigationItemIcon(attributes: Record<string, unknown>): VNode | null {
+    const svg = navigationItemIconSvg(attributes);
+
+    return svg === '' ? null : h('span', { class: 'wp-block-navigation-item__icon', 'aria-hidden': 'true', innerHTML: svg });
+}
+
 function buildNavLinkProps(
     url: string,
     opensInNewTab: boolean,
@@ -445,7 +466,9 @@ export const NavigationLinkBlock = defineComponent({
                 linkProps.title = title;
             }
 
+            const icon = navigationItemIcon(props.attributes);
             const linkChildren: VNode[] = [
+                ...(icon === null ? [] : [icon]),
                 h('span', { class: 'wp-block-navigation-item__label' }, label),
             ];
 
@@ -567,13 +590,14 @@ export const NavigationSubmenuBlock = defineComponent({
             };
 
             const itemChildren: VNode[] = [];
+            const icon = navigationItemIcon(props.attributes);
 
             if (toggle.openOnClick) {
                 itemChildren.push(
                     h(
                         'button',
                         { ...toggleProps, class: 'wp-block-navigation-item__content wp-block-navigation-submenu__toggle' },
-                        [h('span', { class: 'wp-block-navigation-item__label' }, label)]
+                        [...(icon === null ? [] : [icon]), h('span', { class: 'wp-block-navigation-item__label' }, label)]
                     )
                 );
 
@@ -583,7 +607,7 @@ export const NavigationSubmenuBlock = defineComponent({
             } else {
                 const linkProps = buildNavLinkProps(url, opensInNewTab, rel, props.attributes._veNavCurrent === 'current');
 
-                itemChildren.push(h('a', linkProps, [h('span', { class: 'wp-block-navigation-item__label' }, label)]));
+                itemChildren.push(h('a', linkProps, [...(icon === null ? [] : [icon]), h('span', { class: 'wp-block-navigation-item__label' }, label)]));
 
                 if (toggle.showToggle && hasItems) {
                     itemChildren.push(

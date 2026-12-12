@@ -1,6 +1,7 @@
 @php
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\BlockSupports;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationCurrentState;
+	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationItemIcon;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\UrlSanitizer;
 
 	$label      = isset( $attributes['label'] ) && is_string( $attributes['label'] ) ? $attributes['label'] : '';
@@ -60,9 +61,9 @@
 @endphp
 <li{!! BlockSupports::wrapperAttrs( $attributes, [ 'wp-block-navigation-item', 'wp-block-navigation-submenu', 'has-child', ...$modeClasses, ...$currentClasses ] ) !!}>
 @if ( $openOnClick )
-	<button aria-label="{{ $toggleLabel }}" class="wp-block-navigation-item__content wp-block-navigation-submenu__toggle" aria-expanded="false"><span class="wp-block-navigation-item__label">{{ $label }}</span></button>@if ( $hasItems )<span class="wp-block-navigation__submenu-icon">{!! $submenuIcon !!}</span>@endif
+	<button aria-label="{{ $toggleLabel }}" class="wp-block-navigation-item__content wp-block-navigation-submenu__toggle" aria-expanded="false">{!! NavigationItemIcon::html( $attributes ) !!}<span class="wp-block-navigation-item__label">{{ $label }}</span></button>@if ( $hasItems )<span class="wp-block-navigation__submenu-icon">{!! $submenuIcon !!}</span>@endif
 @else
-	<a class="wp-block-navigation-item__content"{!! $linkAttrs !!}><span class="wp-block-navigation-item__label">{{ $label }}</span></a>@if ( $showSubmenuIcon && $hasItems )<button aria-label="{{ $toggleLabel }}" class="wp-block-navigation__submenu-icon wp-block-navigation-submenu__toggle" aria-expanded="false">{!! $submenuIcon !!}</button>@endif
+	<a class="wp-block-navigation-item__content"{!! $linkAttrs !!}>{!! NavigationItemIcon::html( $attributes ) !!}<span class="wp-block-navigation-item__label">{{ $label }}</span></a>@if ( $showSubmenuIcon && $hasItems )<button aria-label="{{ $toggleLabel }}" class="wp-block-navigation__submenu-icon wp-block-navigation-submenu__toggle" aria-expanded="false">{!! $submenuIcon !!}</button>@endif
 @endif
 	<ul class="wp-block-navigation__submenu-container">{!! $innerBlocksHtml !!}</ul>
 </li>

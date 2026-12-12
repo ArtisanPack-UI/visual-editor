@@ -284,4 +284,11 @@ export const LAYOUT_BASELINE_CSS =
     // `:where(.wp-block-navigation)` rule in the Blade renderer's
     // block-library `style.css`; the author value set inline as
     // `--wp--style--block-gap` / `row-gap` / `column-gap` wins over it.
-    ':where(.wp-block-navigation) { gap: var(--wp--style--block-gap, 0.5em); }';
+    ':where(.wp-block-navigation) { gap: var(--wp--style--block-gap, 0.5em); }' +
+    '\n' +
+    // #1229 — a navigation item's icon lines up with its label and
+    // defaults to the text size. Mirrors the Blade renderer's
+    // block-library `style.css`; themes style the icon itself.
+    '.wp-block-navigation .wp-block-navigation-item__content:where(:has(> .wp-block-navigation-item__icon)) { display: flex; align-items: center; gap: 0.5em; }' +
+    '\n' +
+    ':where(.wp-block-navigation-item__icon) { display: inline-flex; flex-shrink: 0; width: 1em; height: 1em; }';

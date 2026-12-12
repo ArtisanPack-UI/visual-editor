@@ -26,6 +26,7 @@ use ArtisanPackUI\VisualEditor\Registries\DynamicBlockRegistry;
 use ArtisanPackUI\VisualEditor\Responsive\BreakpointRegistry;
 use ArtisanPackUI\VisualEditor\Services\Bindings\BindingContext;
 use ArtisanPackUI\VisualEditor\Services\Bindings\BindingResolver;
+use ArtisanPackUI\VisualEditor\Services\Icon\NavigationIconResolver;
 use ArtisanPackUI\VisualEditor\Support\BlockMarkupHydrator;
 use ArtisanPackUI\VisualEditor\Support\BlockShape;
 use ArtisanPackUI\VisualEditor\Support\ResolvedAttributes;
@@ -584,6 +585,7 @@ class BlockRenderer
 		$attributes      = $this->normalizeAttributes( $block['attributes'] ?? [] );
 		$attributes      = $this->stampSiteMeta( $name, $attributes );
 		$attributes      = $this->stampLoginout( $name, $attributes );
+		$attributes      = $this->stampNavigationIcon( $name, $attributes );
 
 		// `ap.visualEditor.beforeRender` — last chance for hosts and
 		// extension packages to mutate the attributes a block will render
@@ -1091,6 +1093,41 @@ class BlockRenderer
 		];
 
 		return array_merge( $stamped, $attributes );
+	}
+
+	/**
+	 * Stamps `_resolvedIconSvg` onto navigation links and submenus that
+	 * carry an `icon` (#1229), resolved through the icon registry by
+	 * {@see NavigationIconResolver}. The partials print it before the
+	 * item's label.
+	 *
+	 * A pre-existing value wins, as with {@see stampSiteMeta}: saved
+	 * trees reach this pass with their `_resolved*` keys stripped, so only
+	 * a host that passes `trust-resolved` supplies its own (#1096).
+	 *
+	 * @since 1.22.0
+	 *
+	 * @param  array<string, mixed>  $attributes
+	 *
+	 * @return array<string, mixed>
+	 */
+	protected function stampNavigationIcon( string $name, array $attributes ): array
+	{
+		if (
+			! in_array( $name, NavigationIconResolver::BLOCKS, true )
+			|| ! isset( $attributes['icon'] )
+			|| array_key_exists( NavigationIconResolver::ATTRIBUTE, $attributes )
+		) {
+			return $attributes;
+		}
+
+		$svg = app( NavigationIconResolver::class )->resolve( $attributes['icon'] );
+
+		if ( '' !== $svg ) {
+			$attributes[ NavigationIconResolver::ATTRIBUTE ] = $svg;
+		}
+
+		return $attributes;
 	}
 
 	/**

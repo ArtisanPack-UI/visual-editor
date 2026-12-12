@@ -104,6 +104,39 @@ final class IconSvgResolver
 	}
 
 	/**
+	 * Size a resolved SVG to fill its wrapper element.
+	 *
+	 * Rewrites the opening `<svg …>` tag: every existing `width` / `height`
+	 * attribute is stripped (any quoting style, so a lenient SVG can't keep
+	 * a duplicate) and `width="100%" height="100%"` is prepended, so the
+	 * icon takes the size of the span it sits in instead of the spec's
+	 * 300×150 default. Shared by the Icon block and the navigation item
+	 * icon (#1229).
+	 *
+	 * @since 1.1.0
+	 * @since 1.22.0 Moved here from `IconBlock` so the navigation item icon shares it.
+	 *
+	 * @param  string  $svg  Raw SVG markup from a registered set.
+	 */
+	public static function fillWrapper( string $svg ): string
+	{
+		return preg_replace_callback(
+			'/<svg\b([^>]*)>/i',
+			static function ( array $match ): string {
+				$attrs = preg_replace(
+					'/\s+(width|height)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i',
+					'',
+					$match[1],
+				) ?? $match[1];
+
+				return '<svg width="100%" height="100%"' . $attrs . '>';
+			},
+			$svg,
+			1,
+		) ?? $svg;
+	}
+
+	/**
 	 * @return array<string, string>
 	 */
 	public function setPaths(): array

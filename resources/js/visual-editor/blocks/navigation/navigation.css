@@ -17,3 +17,23 @@
 :where(.wp-block-navigation) {
     gap: var(--wp--style--block-gap, 0.5em);
 }
+
+/*
+ * Navigation item icon (#1229) — lines the icon up with the label and
+ * sizes it to the text by default. Themes style the icon (a tile, a
+ * colour) through `.wp-block-navigation-item__icon`. Mirrors the Blade
+ * renderer's block-library `style.css` and the React / Vue layout
+ * baseline.
+ */
+.wp-block-navigation .wp-block-navigation-item__content:where(:has(> .wp-block-navigation-item__icon)) {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+
+:where(.wp-block-navigation-item__icon) {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+}

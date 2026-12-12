@@ -45,7 +45,9 @@
  *
  * `core/navigation` also gains a `collapseBreakpoint` attribute (#977,
  * `navigation-collapse-breakpoint.ts`), installed the same way before
- * the block registers.
+ * the block registers. `core/navigation-link` and
+ * `core/navigation-submenu` gain an optional `icon` (#1229,
+ * `navigation-item-icon.ts`) the same way.
  *
  * The forked-block inserter-suppression filter is installed FIRST so
  * that any block in this family which the cutover treats as forked
@@ -69,6 +71,7 @@ import { addFilter, hasFilter } from '@wordpress/hooks';
 import { registerForkedBlockCutoverFilter } from './forked-block-cutover';
 import { registerCustomHtmlInserterFilter } from './unfiltered-html-access';
 import { registerNavigationCollapseBreakpointAttribute } from './navigation-collapse-breakpoint';
+import { registerNavigationItemIconAttribute } from './navigation-item-icon';
 
 /**
  * Upstream blocks registered here that opt into ArtisanPack block
@@ -171,6 +174,8 @@ export function registerForkedCoreBlocks(): void {
     // #977 — `core/navigation`'s `collapseBreakpoint` attribute must be
     // on the schema before the block registers.
     registerNavigationCollapseBreakpointAttribute();
+    // #1229 — the navigation link and submenu's optional `icon`.
+    registerNavigationItemIconAttribute();
 
     for (const [name, init] of FORKED_CORE_INITS) {
         if (!getBlockType(name)) {

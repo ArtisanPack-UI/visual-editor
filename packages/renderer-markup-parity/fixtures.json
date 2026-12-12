@@ -46,7 +46,7 @@
         {
             "id": "navigation-submenu-blade-inline-assets",
             "issue": "#1228",
-            "fixturesMatching": "^navigation-(current-page|submenu-.+)$",
+            "fixturesMatching": "^navigation-(current-page|item-icon|submenu-.+)$",
             "reason": "A navigation without an overlay still makes Blade emit its once-per-response inline `<style>` and `<script>` when a submenu prints a toggle, because the same controller flips the toggles' `aria-expanded`. React and Vue drive the toggles with component state and need neither.",
             "dropElementsMatching": "^<(style|script)>$"
         },
@@ -8325,6 +8325,73 @@
                 { "clientId": "car-c", "name": "artisanpack/carousel", "attributes": { "slidesPerView": 1, "showArrows": false, "showDots": false, "controlsPlacement": "sideways" }, "innerBlocks": [
                     { "clientId": "cn1", "name": "artisanpack/carousel-slide", "attributes": {}, "innerBlocks": [ { "clientId": "cn1-p", "name": "core/paragraph", "attributes": { "content": "Only" }, "innerBlocks": [] } ] }
                 ] }
+            ]
+        },
+        {
+            "$comment": "#1229 — navigation item icons. The server resolves each item's `icon` reference and stamps the SVG on `_resolvedIconSvg`; every renderer prints it in an `aria-hidden` `wp-block-navigation-item__icon` span inside the item's content, before the label (the submenu's own link only). An icon that doesn't resolve (`no-such-icon`) renders nothing.",
+            "name": "navigation-item-icon",
+            "tree": [
+                {
+                    "clientId": "nav-icon",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never"
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-icon-s1",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services",
+                                "icon": {
+                                    "set": "fas",
+                                    "name": "house"
+                                },
+                                "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-icon-s1-l1",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Design",
+                                        "url": "/design",
+                                        "description": "Sites that convert",
+                                        "icon": {
+                                            "set": "fas",
+                                            "name": "house"
+                                        },
+                                        "_resolvedIconSvg": "<svg width=\"100%\" height=\"100%\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M0 0h512v512H0z\"/></svg>"
+                                    },
+                                    "innerBlocks": []
+                                },
+                                {
+                                    "clientId": "nav-icon-s1-l2",
+                                    "name": "core/navigation-link",
+                                    "attributes": {
+                                        "label": "Hosting",
+                                        "url": "/hosting",
+                                        "icon": {
+                                            "set": "fas",
+                                            "name": "no-such-icon"
+                                        }
+                                    },
+                                    "innerBlocks": []
+                                }
+                            ]
+                        },
+                        {
+                            "clientId": "nav-icon-l2",
+                            "name": "core/navigation-link",
+                            "attributes": {
+                                "label": "About",
+                                "url": "/about"
+                            },
+                            "innerBlocks": []
+                        }
+                    ]
+                }
             ]
         }
     ]
