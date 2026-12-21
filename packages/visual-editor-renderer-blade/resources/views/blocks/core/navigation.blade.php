@@ -1,10 +1,10 @@
 @php
-	use ArtisanPackUI\VisualEditor\Resources\PresetRegistry;
 	use ArtisanPackUI\VisualEditor\Responsive\BreakpointRegistry;
 	use ArtisanPackUI\VisualEditorRendererBlade\Services\NavigationOverlayTracker;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\BlockSupports;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\LayoutSupport;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationCollapseStyles;
+	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationOverlayColors;
 
 	$overlayMenu = isset( $attributes['overlayMenu'] ) && is_string( $attributes['overlayMenu'] ) ? $attributes['overlayMenu'] : 'mobile';
 
@@ -189,50 +189,14 @@
 	// Overlay-specific color attributes (Keystone #54). The nav block
 	// ships a parallel `overlayTextColor` / `overlayBackgroundColor`
 	// (preset slugs) + `customOverlay*` (hex) family that targets the
-	// responsive container, NOT the inline nav. Without this the
-	// overlay inherits the inline nav's colors — a red nav on
-	// desktop renders the mobile overlay red too even when the
-	// author picked a dark overlay background.
-	$overlayStyles = [];
-
-	// Preset slugs go straight into class names; reduce them to
-	// `[a-z0-9-]` so a stored value like `x is-menu-open` can't inject
-	// extra classes. An empty result emits no class.
-	$overlayBgSlug = isset( $attributes['overlayBackgroundColor'] ) && is_string( $attributes['overlayBackgroundColor'] )
-		? BlockSupports::slugify( $attributes['overlayBackgroundColor'] )
-		: '';
-	// Custom overlay colors land in an inline `style`; drop anything
-	// outside the CSS-value whitelist so a stored value can't add
-	// declarations (#804).
-	$overlayBgCustom = isset( $attributes['customOverlayBackgroundColor'] ) && is_string( $attributes['customOverlayBackgroundColor'] )
-		? ( BlockSupports::safeCssValue( trim( $attributes['customOverlayBackgroundColor'] ) ) ?? '' )
-		: '';
-	$overlayTextSlug = isset( $attributes['overlayTextColor'] ) && is_string( $attributes['overlayTextColor'] )
-		? BlockSupports::slugify( $attributes['overlayTextColor'] )
-		: '';
-	$overlayTextCustom = isset( $attributes['customOverlayTextColor'] ) && is_string( $attributes['customOverlayTextColor'] )
-		? ( BlockSupports::safeCssValue( trim( $attributes['customOverlayTextColor'] ) ) ?? '' )
-		: '';
-
-	if ( '' !== $overlayBgSlug ) {
-		$overlayClasses[] = 'has-' . $overlayBgSlug . '-background-color';
-		$overlayClasses[] = 'has-background';
-	} elseif ( '' !== $overlayBgCustom ) {
-		$overlayStyles[]  = 'background-color: ' . $overlayBgCustom;
-		$overlayClasses[] = 'has-background';
-	}
-
-	if ( '' !== $overlayTextSlug ) {
-		$overlayClasses[] = 'has-' . $overlayTextSlug . '-color';
-		$overlayClasses[] = 'has-text-color';
-
-		if ( null !== PresetRegistry::presetPickClass( $overlayTextSlug ) ) {
-			$overlayClasses[] = PresetRegistry::presetPickClass( $overlayTextSlug );
-		}
-	} elseif ( '' !== $overlayTextCustom ) {
-		$overlayStyles[]  = 'color: ' . $overlayTextCustom;
-		$overlayClasses[] = 'has-text-color';
-	}
+	// responsive container and the submenus, NOT the inline nav.
+	// Without this the overlay inherits the inline nav's colors — a
+	// red nav on desktop renders the mobile overlay red too even when
+	// the author picked a dark overlay background. Submenus get the
+	// same colors through `_veNavigation`.
+	$overlayColors  = NavigationOverlayColors::resolve( $attributes );
+	$overlayClasses = [ ...$overlayClasses, ...$overlayColors['classes'] ];
+	$overlayStyles  = $overlayColors['styles'];
 
 	$overlayStyleAttr = [] === $overlayStyles ? '' : sprintf( ' style="%s"', e( implode( '; ', $overlayStyles ) ) );
 

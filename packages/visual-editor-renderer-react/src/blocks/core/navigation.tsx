@@ -23,7 +23,7 @@ import { navigationCollapseClass } from '../../support/navigationCollapseCss';
 import { presetPickClass } from '../../support/layoutBaselineCss';
 import { layoutModifierClasses } from '../../support/layoutContainer';
 import { navigationCurrentClasses } from '../../support/navigationCurrent';
-import { submenuToggleState } from '../../support/navigationSubmenu';
+import { stampedNavigationContext, submenuToggleState } from '../../support/navigationSubmenu';
 import { safeUrl } from '../../support/urlSanitizer';
 import { NAVIGATION_OVERLAY_SLOT } from '../../templateParts';
 import type { BlockRendererProps } from '../../types';
@@ -97,9 +97,9 @@ interface OverlayColors {
 }
 
 /**
- * Resolve the overlay-specific color attributes onto the responsive
- * container. A preset slug wins over the matching custom hex, mirroring
- * the Blade partial.
+ * Resolve the submenu & overlay color attributes onto the responsive
+ * container or a submenu container. A preset slug wins over the matching
+ * custom hex, mirroring `NavigationOverlayColors` in the Blade renderer.
  */
 function overlayColors(attributes: Record<string, unknown>): OverlayColors {
     const classes: string[] = [];
@@ -470,6 +470,9 @@ export function NavigationSubmenuBlock({ attributes, innerBlocks, children }: Bl
     const className = attrString(attributes.className);
     const toggle = submenuToggleState(attributes);
     const hasItems = Array.isArray(innerBlocks) && innerBlocks.length > 0;
+    // WordPress parity: the navigation's submenu & overlay colors color
+    // the submenu container, nested ones included, as in the Blade partial.
+    const submenuColors = overlayColors(stampedNavigationContext(attributes));
 
     const [isOpen, setIsOpen] = useState(false);
     const itemRef = useRef<HTMLLIElement>(null);
@@ -568,7 +571,12 @@ export function NavigationSubmenuBlock({ attributes, innerBlocks, children }: Bl
     return (
         <li className={classes} style={styleProp(supports.style)} ref={itemRef} onKeyDown={onKeyDown} onBlur={onBlur}>
             {parentItem}
-            <ul className="wp-block-navigation__submenu-container">{children}</ul>
+            <ul
+                className={classList(['wp-block-navigation__submenu-container', ...submenuColors.classes])}
+                style={Object.keys(submenuColors.style).length > 0 ? submenuColors.style : undefined}
+            >
+                {children}
+            </ul>
         </li>
     );
 }
