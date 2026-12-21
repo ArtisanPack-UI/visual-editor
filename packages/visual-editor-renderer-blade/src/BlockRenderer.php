@@ -48,6 +48,7 @@ use ArtisanPackUI\VisualEditorRendererBlade\Services\ResponsiveImages;
 use ArtisanPackUI\VisualEditorRendererBlade\Services\StateCssAccumulator;
 use ArtisanPackUI\VisualEditorRendererBlade\Services\TabIdStamper;
 use ArtisanPackUI\VisualEditorRendererBlade\Support\BlockSupports;
+use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationOverlayColors;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\Factory as ViewFactory;
@@ -906,13 +907,17 @@ class BlockRenderer
 	}
 
 	/**
-	 * The submenu settings a Navigation block hands to its submenus (#1228).
+	 * The submenu settings a Navigation block hands to its submenus (#1228):
+	 * the toggle settings, plus the submenu & overlay colors it sets
+	 * (`overlayBackgroundColor` and friends), which color each submenu
+	 * container as in WordPress.
 	 *
 	 * @since 1.22.0
+	 * @since 1.22.3 Carries the submenu & overlay colors.
 	 *
 	 * @param  array<string, mixed>  $attributes  The navigation's attributes.
 	 *
-	 * @return array{showSubmenuIcon: bool, submenuVisibility: string}
+	 * @return array<string, bool|string>
 	 */
 	protected function navigationSubmenuContext( array $attributes ): array
 	{
@@ -929,6 +934,7 @@ class BlockRenderer
 		return [
 			'showSubmenuIcon'   => null === $showSubmenuIcon || true === $showSubmenuIcon,
 			'submenuVisibility' => $visibility,
+			...NavigationOverlayColors::contextFrom( $attributes ),
 		];
 	}
 
@@ -938,8 +944,8 @@ class BlockRenderer
 	 *
 	 * @since 1.22.0
 	 *
-	 * @param  array<int, array<string, mixed>>                          $blocks   The subtree.
-	 * @param  array{showSubmenuIcon: bool, submenuVisibility: string}  $context  The navigation's submenu settings.
+	 * @param  array<int, array<string, mixed>>  $blocks   The subtree.
+	 * @param  array<string, bool|string>        $context  The navigation's submenu settings.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */

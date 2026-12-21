@@ -191,6 +191,12 @@ pass the CSS-value whitelist. In Blade, the block's own
 `customTextColor` / `customBackgroundColor` go through the same
 whitelist.
 
+Those same colors are what the editor labels **Submenu background** and
+**Submenu text**. Since 1.22.3, every renderer applies them to each
+`wp-block-navigation__submenu-container` too, nested ones included, as
+WordPress does. Without them, a submenu panel falls back to the
+block-library default (white).
+
 ### Submenu toggles
 
 Since 1.22, every renderer passes the block's `showSubmenuIcon` and

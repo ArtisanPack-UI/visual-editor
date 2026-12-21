@@ -27,7 +27,25 @@ export type SubmenuVisibility = 'hover' | 'click' | 'always';
 export interface NavigationSubmenuContext {
     readonly showSubmenuIcon: boolean;
     readonly submenuVisibility: SubmenuVisibility;
+    /** The navigation's submenu & overlay colors, when it sets them. */
+    readonly overlayBackgroundColor?: string;
+    readonly customOverlayBackgroundColor?: string;
+    readonly overlayTextColor?: string;
+    readonly customOverlayTextColor?: string;
 }
+
+/**
+ * The navigation attributes that carry its submenu & overlay colors
+ * ("Submenu background" / "Submenu text" in the editor). As in WordPress
+ * they color every submenu container, so the navigation hands them down
+ * with its toggle settings. Mirrors `NavigationOverlayColors::ATTRIBUTES`.
+ */
+const OVERLAY_COLOR_ATTRIBUTES = [
+    'overlayBackgroundColor',
+    'customOverlayBackgroundColor',
+    'overlayTextColor',
+    'customOverlayTextColor',
+] as const;
 
 const VISIBILITIES: readonly SubmenuVisibility[] = ['hover', 'click', 'always'];
 
@@ -39,7 +57,8 @@ function isVisibility(value: unknown): value is SubmenuVisibility {
  * The submenu settings a navigation hands to its submenus. A legacy
  * `openSubmenusOnClick` wins when present (`true` → `click`, otherwise
  * `hover`), then `submenuVisibility`, then `hover`, as in WordPress's
- * `block_core_navigation_submenu_get_submenu_visibility()`.
+ * `block_core_navigation_submenu_get_submenu_visibility()`. The submenu &
+ * overlay colors the navigation sets ride along.
  */
 export function navigationSubmenuContext(attributes: Record<string, unknown>): NavigationSubmenuContext {
     const showSubmenuIcon = attributes.showSubmenuIcon;
@@ -52,10 +71,33 @@ export function navigationSubmenuContext(attributes: Record<string, unknown>): N
         submenuVisibility = openOnClick === true ? 'click' : 'hover';
     }
 
+    const colors: Record<string, string> = {};
+
+    for (const key of OVERLAY_COLOR_ATTRIBUTES) {
+        const value = attributes[key];
+
+        if (typeof value === 'string') {
+            colors[key] = value;
+        }
+    }
+
     return {
         showSubmenuIcon: showSubmenuIcon === undefined || showSubmenuIcon === null || showSubmenuIcon === true,
         submenuVisibility,
+        ...colors,
     };
+}
+
+/**
+ * A submenu's stamped `_veNavigation`, or an empty object when it has
+ * none (a submenu outside a navigation).
+ */
+export function stampedNavigationContext(attributes: Record<string, unknown>): Record<string, unknown> {
+    const stamped = attributes._veNavigation;
+
+    return stamped !== null && typeof stamped === 'object' && !Array.isArray(stamped)
+        ? (stamped as Record<string, unknown>)
+        : {};
 }
 
 export interface SubmenuToggleState {
@@ -73,11 +115,7 @@ export interface SubmenuToggleState {
  * WordPress. Mirrors `navigation-submenu.blade.php`.
  */
 export function submenuToggleState(attributes: Record<string, unknown>): SubmenuToggleState {
-    const stamped = attributes._veNavigation;
-    const context =
-        stamped !== null && typeof stamped === 'object' && !Array.isArray(stamped)
-            ? (stamped as Record<string, unknown>)
-            : {};
+    const context = stampedNavigationContext(attributes);
     const showSubmenuIcon = context.showSubmenuIcon === true;
     const visibility = isVisibility(context.submenuVisibility) ? context.submenuVisibility : 'hover';
     const openOnClick = visibility === 'click';

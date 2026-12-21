@@ -2,6 +2,7 @@
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\BlockSupports;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationCurrentState;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationItemIcon;
+	use ArtisanPackUI\VisualEditorRendererBlade\Support\NavigationOverlayColors;
 	use ArtisanPackUI\VisualEditorRendererBlade\Support\UrlSanitizer;
 
 	$label      = isset( $attributes['label'] ) && is_string( $attributes['label'] ) ? $attributes['label'] : '';
@@ -56,6 +57,14 @@
 		default                                    => [],
 	};
 
+	// WordPress parity: the navigation's submenu & overlay colors
+	// ("Submenu text" / "Submenu background" in the editor) color the
+	// submenu container, nested ones included. They arrive in
+	// `_veNavigation` with the toggle settings.
+	$submenuColors    = NavigationOverlayColors::resolve( $navigationContext );
+	$submenuClasses   = implode( ' ', [ 'wp-block-navigation__submenu-container', ...$submenuColors['classes'] ] );
+	$submenuStyleAttr = [] === $submenuColors['styles'] ? '' : sprintf( ' style="%s"', e( implode( '; ', $submenuColors['styles'] ) ) );
+
 	$toggleLabel = $label . ' submenu';
 	$submenuIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" focusable="false"><path d="M1.50002 4L6.00002 8L10.5 4" stroke-width="1.5"></path></svg>';
 @endphp
@@ -65,5 +74,5 @@
 @else
 	<a class="wp-block-navigation-item__content"{!! $linkAttrs !!}>{!! NavigationItemIcon::html( $attributes ) !!}<span class="wp-block-navigation-item__label">{{ $label }}</span></a>@if ( $showSubmenuIcon && $hasItems )<button aria-label="{{ $toggleLabel }}" class="wp-block-navigation__submenu-icon wp-block-navigation-submenu__toggle" aria-expanded="false">{!! $submenuIcon !!}</button>@endif
 @endif
-	<ul class="wp-block-navigation__submenu-container">{!! $innerBlocksHtml !!}</ul>
+	<ul class="{{ $submenuClasses }}"{!! $submenuStyleAttr !!}>{!! $innerBlocksHtml !!}</ul>
 </li>

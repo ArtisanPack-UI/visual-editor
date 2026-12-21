@@ -21,7 +21,7 @@ import { navigationCollapseClass } from '../../support/navigationCollapseCss';
 import { presetPickClass } from '../../support/layoutBaselineCss';
 import { layoutModifierClasses } from '../../support/layoutContainer';
 import { navigationCurrentClasses } from '../../support/navigationCurrent';
-import { submenuToggleState } from '../../support/navigationSubmenu';
+import { stampedNavigationContext, submenuToggleState } from '../../support/navigationSubmenu';
 import { safeUrl } from '../../support/urlSanitizer';
 import { NAVIGATION_OVERLAY_SLOT } from '../../templateParts';
 import { blockRendererProps, withStyle } from '../shared';
@@ -95,9 +95,9 @@ interface OverlayColors {
 }
 
 /**
- * Resolve the overlay-specific color attributes onto the responsive
- * container. A preset slug wins over the matching custom hex, mirroring
- * the Blade partial.
+ * Resolve the submenu & overlay color attributes onto the responsive
+ * container or a submenu container. A preset slug wins over the matching
+ * custom hex, mirroring `NavigationOverlayColors` in the Blade renderer.
  */
 function overlayColors(attributes: Record<string, unknown>): OverlayColors {
     const classes: string[] = [];
@@ -622,7 +622,21 @@ export const NavigationSubmenuBlock = defineComponent({
 
             const children: VNode[] = slots.default ? (slots.default() as VNode[]) : [];
 
-            itemChildren.push(h('ul', { class: 'wp-block-navigation__submenu-container' }, children));
+            // WordPress parity: the navigation's submenu & overlay colors
+            // color the submenu container, nested ones included, as in the
+            // Blade partial.
+            const submenuColors = overlayColors(stampedNavigationContext(props.attributes));
+
+            itemChildren.push(
+                h(
+                    'ul',
+                    withStyle(
+                        { class: classList(['wp-block-navigation__submenu-container', ...submenuColors.classes]) },
+                        submenuColors.style
+                    ),
+                    children
+                )
+            );
 
             return h(
                 'li',

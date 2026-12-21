@@ -6,6 +6,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- **A navigation's Submenu background and Submenu text colours reach its submenus** ([#1248](https://github.com/ArtisanPack-UI/visual-editor/issues/1248)). The editor's Submenu background and Submenu text settings save as the navigation's `overlayBackgroundColor` / `overlayTextColor` (or their `customOverlay*` values). The Blade, React and Vue renderers only applied them to the mobile overlay, so on desktop a submenu fell back to the block-library default: a white panel, often with text the same colour as the header and so unreadable. As in WordPress, the navigation now hands these colours to every submenu below it, nested ones included, and each `wp-block-navigation__submenu-container` gets the matching `has-*-background-color` / `has-*-color` classes, or an inline style for custom values. They pass the same sanitizing as the overlay. Navigations without submenu colours render the same markup as before.
+
 ## [1.22.2] - 2026-12-12
 
 ### Fixed

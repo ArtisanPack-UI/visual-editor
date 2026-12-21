@@ -4898,6 +4898,52 @@
             ]
         },
         {
+            "$comment": "WordPress parity (`render_block_core_navigation_submenu()`): the navigation's submenu & overlay colors (\"Submenu background\" / \"Submenu text\") color every submenu container, nested ones included. A preset background slug becomes classes; a custom text color becomes an inline `color`.",
+            "name": "navigation-submenu-colors",
+            "tree": [
+                {
+                    "clientId": "nav-sub-colors",
+                    "name": "core/navigation",
+                    "attributes": {
+                        "overlayMenu": "never",
+                        "overlayBackgroundColor": "dark-blue",
+                        "customOverlayTextColor": "#ffffff"
+                    },
+                    "innerBlocks": [
+                        {
+                            "clientId": "nav-sub-colors-services",
+                            "name": "core/navigation-submenu",
+                            "attributes": {
+                                "label": "Services",
+                                "url": "/services"
+                            },
+                            "innerBlocks": [
+                                {
+                                    "clientId": "nav-sub-colors-build",
+                                    "name": "core/navigation-submenu",
+                                    "attributes": {
+                                        "label": "Build",
+                                        "url": "/services/build"
+                                    },
+                                    "innerBlocks": [
+                                        {
+                                            "clientId": "nav-sub-colors-apps",
+                                            "name": "core/navigation-link",
+                                            "attributes": {
+                                                "label": "Apps",
+                                                "url": "/services/build/apps"
+                                            },
+                                            "innerBlocks": []
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
             "$comment": "#1228 — `submenuVisibility: \"always\"`: the `<li>` gets `open-always` and keeps its link, plus the chevron toggle while the icon is on.",
             "name": "navigation-submenu-always",
             "tree": [
